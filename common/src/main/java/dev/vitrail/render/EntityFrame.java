@@ -102,7 +102,7 @@ public final class EntityFrame {
 		float ny = az * bx - ax * bz;
 		float nz = ax * by - ay * bx;
 		float square = nx * nx + ny * ny + nz * nz;
-		if (square <= TINY) {
+		if (!Float.isFinite(square) || square <= TINY) {
 			return false;
 		}
 
@@ -177,7 +177,7 @@ public final class EntityFrame {
 		float ty = scale * (dv2 * edge1y - dv1 * edge2y);
 		float tz = scale * (dv2 * edge1z - dv1 * edge2z);
 		float square = tx * tx + ty * ty + tz * tz;
-		if (square <= TINY) {
+		if (!Float.isFinite(square) || square <= TINY) {
 			return FLAT;
 		}
 
