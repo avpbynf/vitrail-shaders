@@ -518,8 +518,8 @@ record Emitter(ProgramStage stage, VertexInputs inputs, List<String> bound, Alph
 				+ (this.distantPrologue ? DistantVertex.PROLOGUE + "(); " : "")
 				+ overlayPrologue()
 				+ identifierPrologue(varyings)
-				+ (wrapsFragment() ? GlslTranslator.ORDER_OUTPUTS + "(); " : "")
-				+ coveragePrologue()
+				+ (this.ordered && wrapsFragment() ? GlslTranslator.ORDER_OUTPUTS + "(); " : "")
+				+ depthPrologue()
 				+ owedPrologue()
 				+ this.splits.matrixPrologue()
 				+ this.splits.structPrologue()
@@ -575,17 +575,16 @@ record Emitter(ProgramStage stage, VertexInputs inputs, List<String> bound, Alph
 	 * Gives {@code gl_FragDepth} the value the hardware would have written, before the pack's own
 	 * body runs and can write another.
 	 * <p>
-	 * <strong>Only where the mask is written and the stage names the builtin</strong>, and both
-	 * halves are paid for. A stage that names it may still leave it alone on the branch that runs -
+	 * <strong>Every fragment stage naming the builtin needs a defined default depth</strong>.
+	 * A stage that names it may still leave it alone on the branch that runs -
 	 * Bliss writes it under {@code POM} and nowhere else ({@code dimensions/all_solid.fsh:359,394})
 	 * - and reading a builtin the stage never wrote is undefined, so the mask would carry whatever
 	 * the driver left there. Writing it costs the early depth test, which is why a stage that never
 	 * names it is left alone: it would pay that for a value the line below can read off
-	 * {@code gl_FragCoord} instead. Nor is a piece of the sky given it: its mask takes
-	 * {@link #FAR_PLANE} and reads no depth at all.
+	 * {@code gl_FragCoord} instead. This also applies to passes that do not write a coverage mask.
 	 */
-	private String coveragePrologue() {
-		return this.covers && this.namesFragDepth && this.inputs != VertexInputs.SKY
+	private String depthPrologue() {
+		return this.namesFragDepth
 				? "gl_FragDepth = gl_FragCoord.z; "
 				: "";
 	}

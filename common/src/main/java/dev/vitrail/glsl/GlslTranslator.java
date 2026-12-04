@@ -668,7 +668,7 @@ public final class GlslTranslator {
 	/**
 	 * Whether the fragment stage names {@code gl_FragDepth} anywhere at all, live branch or not.
 	 * <p>
-	 * Anywhere at all, because what it decides is which value the mask is filled from, and a stage
+	 * Anywhere at all, because depth needs an initial value and the mask needs the same value. A stage
 	 * that writes its own depth in one branch writes the attachment from that branch and from
 	 * {@code gl_FragCoord.z} in the others. The two have to be told apart by the text, since the
 	 * branch is the preprocessor's answer and not this pass's: Bliss writes it under {@code POM}
@@ -677,7 +677,7 @@ public final class GlslTranslator {
 	 */
 	private boolean namesFragDepth;
 
-	/** Where the fragment stage's own {@code main} stands, once the alpha test has claimed it. */
+	/** Where the fragment stage's own {@code main} stands, once a wrapper needs it. */
 	private int packMainName = -1;
 
 	/** Which function each token sits in, read while every brace is still the pack's own. */
@@ -897,6 +897,10 @@ public final class GlslTranslator {
 		// answer rather than each asking again.
 		planAlphaEpilogue();
 		planCoverage();
+		// A conditional fragment-depth write must have a defined value on every path.
+		if (this.namesFragDepth && this.packMainName < 0) {
+			this.packMainName = mainName();
+		}
 		// Before the ascending call goes in, and that is the whole point: the call replaces the
 		// opening brace of main with text of ours, which is no longer an operator, so a brace
 		// counter run afterwards would walk past main without opening it and close one brace too
@@ -4290,9 +4294,10 @@ public final class GlslTranslator {
 		this.covers = this.packMainName >= 0;
 	}
 
-	/** Whether the fragment stage's own {@code main} is wrapped, by the alpha test or by the mask. */
+	/** Whether the fragment stage's main needs alpha, coverage or depth initialisation. */
 	private boolean wrapsFragment() {
-		return this.alphaEpilogue || this.covers;
+		return this.alphaEpilogue || this.covers
+				|| (this.namesFragDepth && this.packMainName >= 0);
 	}
 
 	/**
