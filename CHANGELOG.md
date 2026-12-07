@@ -22,6 +22,21 @@ what the next one holds.
   whole one at every boundary crossed, so it moved in steps rather than with the player. The terrain
   head subtracts it too, and on a Sodium old enough to still fold it into the offset the same line
   subtracts nothing, so both are drawn as before.
+- **Vitrail loads under Sodium 0.9.3-beta.2 and later, and a world can be joined there.** That
+  release took the fog parameters and the atlas sampler out of the chunk renderer's `begin` and
+  added a compilation parameter to `compileProgram`, so the handlers this engine had written against
+  either method's old signature refused to apply and the renderer could not be built: the world
+  joined for a frame and the game left it reporting a failed mixin. The one method whose signature
+  both releases share is the renderer's `render`, which is handed the pass, the stage and the
+  sampler on both, so those are read at its head and the pack's pipeline is handed back by a handler
+  that captures no argument of `compileProgram`, which is the one handler that applies to both of
+  its signatures.
+- **A camera that stands in no level answers the partial tick rather than crashing the frame that
+  asks.** The frame that joins a world can ask after a run that stopped part way - something else
+  having thrown inside the handover, a refused mixin among them - which leaves the camera built and
+  the level not assigned to it. The game's own extraction then read the tick rate manager of a level
+  that was not there and the frame crashed, naming a defect of the handover nowhere in the trace:
+  now the camera answers as an unfrozen one would and the frame carries on to whatever is still wrong.
 
 ## 0.13.0-beta
 
