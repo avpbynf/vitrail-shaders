@@ -324,8 +324,21 @@ public final class SodiumVertex {
 
 		lines.add("void " + PROLOGUE + "() {");
 		lines.add("\tvec3 ofLocal = vec3(ofAxis(0u), ofAxis(10u), ofAxis(20u));");
+		// The camera's own sub-block position, taken off the vertex rather than folded into the
+		// region offset. Sodium 0.9.3-beta.2 and up cut the camera in two: the region a draw is
+		// pushed with holds the camera's block-aligned part alone, and the fraction arrives here
+		// as a uniform of ours so the shader takes it off itself. Read down to the fraction and
+		// nothing else changes: the offset and the fraction are the camera's one position split
+		// in two, and subtracting the second undoes the rounding of the first. Leave it out and
+		// the terrain is placed against the block grid rather than the camera, which walks a
+		// block at a time while everything the game drew itself keeps its smooth half-blocks:
+		// the world steps under a still camera and the camera breaks against a still world.
+		// The uniform is answered with nought on the Sodium that still folds the whole camera
+		// into the region offset ({@code uniform/values/GeometryValues} asks which is standing
+		// and says how), so the one line reads the same on both and the older game is left
+		// exactly as it was.
 		lines.add("\tof_Vertex = vec4(ofLocal + of_RegionOffset"
-				+ " + ofSectionOrigin(a_LightAndData.w), 1.0);");
+				+ " + ofSectionOrigin(a_LightAndData.w) - of_CameraOffset, 1.0);");
 		// Sodium's own word holds the tint with the occlusion multiplied into it; ours holds the two
 		// apart, and separateAo is the pack saying it means to see them apart. Both are on every
 		// vertex, so this line is the whole of what the directive decides and no mesh is rebuilt

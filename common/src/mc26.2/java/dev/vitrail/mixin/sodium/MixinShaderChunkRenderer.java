@@ -2,24 +2,19 @@ package dev.vitrail.mixin.sodium;
 
 import dev.vitrail.sodium.SodiumPasses;
 import dev.vitrail.pack.program.TerrainPass;
-import dev.vitrail.render.LegacyTerrainFilter;
 import dev.vitrail.render.TerrainDraw;
-import dev.vitrail.render.TerrainSampler;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend;
 import net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
-import net.caffeinemc.mods.sodium.client.util.FogParameters;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Map;
@@ -46,38 +41,21 @@ import java.util.Map;
  * whereas {@code ChunkMeshFormats.getCurrent()} is what it would have chosen, and the two parting
  * company would be a mismatch nothing reports: an element the shader does not declare shifts the
  * location of every element after it in silence.
+ * <p>
+ * <strong>Written against every Sodium this game runs beside and not against the one this module
+ * was compiled with.</strong> {@code begin} carried the game's terrain sampler through 0.9.2 and
+ * 0.9.4-beta.1 dropped it from the call altogether, and a handler asking for an argument the
+ * method no longer takes refuses to apply, takes the renderer's class down with it while the login
+ * packet is being handled, and leaves the frame after that dying on a camera with no level behind
+ * it, which is all a crash report says. So the pass is read by type through a MixinExtras local
+ * rather than by position, and the sampler is settled at the head of {@code render}, in
+ * {@link MixinDefaultChunkRenderer}, where every build of that line hands it.
  */
 @Mixin(value = ShaderChunkRenderer.class, remap = false)
 public abstract class MixinShaderChunkRenderer {
 
 	@Shadow
 	protected VertexFormat vertexFormat;
-
-	/**
-	 * Settles which sampler a pack's terrain reads the block atlas through, at the one point that is
-	 * handed the game's: {@code begin} has it and {@code compileProgram} does not. {@code begin}
-	 * calls {@code compileProgram}, so this always lands first.
-	 * <p>
-	 * <strong>What the pack binds is ours and not the game's, and that is a correction rather than a
-	 * preference.</strong> The game filters the atlas LINEAR and Iris binds NEAREST for every terrain
-	 * draw, so a pack, which is written against Iris, expects NEAREST. What that filter decides on
-	 * cutout foliage is the silhouette rather than the colour, the fragment being discarded on the
-	 * atlas's alpha, and {@link TerrainSampler} carries the whole of it with the references on both
-	 * sides. {@link LegacyTerrainFilter} hands back whatever this road was given, for a comparison,
-	 * which is the game's LINEAR under the camera and NEAREST in the shadow map: what the switch
-	 * moves is the gbuffer half alone. The choice is made where the pack is known to be drawing, so
-	 * that a pass with no pack behind it neither asks nor announces anything.
-	 * <p>
-	 * Every pass comes through here, the shadow map's included: the light's draw hands a sampler of
-	 * its own down the same road, NEAREST rather than the game's
-	 * ({@code sodium/ShadowTerrain.java:323}), and the pack's shadow programs bind what is settled
-	 * here.
-	 */
-	@Inject(method = "begin", at = @At("HEAD"))
-	private void vitrail$sampler(CallbackInfo callback,
-			@Local(argsOnly = true) GpuSampler terrainSampler) {
-		TerrainDraw.sampler(terrainSampler);
-	}
 
 	@Inject(method = "compileProgram", at = @At("HEAD"), cancellable = true)
 	private void vitrail$terrain(CallbackInfoReturnable<RenderPipeline> callback,

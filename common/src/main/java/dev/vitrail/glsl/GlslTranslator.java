@@ -374,6 +374,15 @@ public final class GlslTranslator {
 	/** How far into a sprite a chunk mesh's texture coordinate has to be pulled. */
 	private static final String TEX_SHRINK = "of_TexShrink";
 
+	/**
+	 * The camera's sub-block position a chunk prologue takes off its vertex, named apart so the
+	 * block below declares it for every terrain program the way {@link #TEX_SHRINK} is. The member
+	 * is taken whether the Sodium running folds the camera's fraction into the region offset or
+	 * hands it to the shader itself, and {@code uniform/values/GeometryValues} is where the one
+	 * question about which is standing is asked and answered.
+	 */
+	private static final String CAMERA_OFFSET = "of_CameraOffset";
+
 	/** The colour a sky pass is modulated by, which the sky prologue folds into of_Color. */
 	private static final String PASS_COLOUR = "of_PassColour";
 
@@ -3779,6 +3788,18 @@ public final class GlslTranslator {
 	}
 
 	/**
+	 * Asks for the camera's sub-block position, which the terrain prologue reads off its vertex
+	 * whatever the pack's own body names. Taken for every terrain program in the same breath as
+	 * {@link #takeTexShrink} and for the same reason: the name appears only in a line the prologue
+	 * prints, so nothing in the body would ever ask for it and the stage would name an identifier
+	 * the block has not got.
+	 */
+	private void takeCameraOffset() {
+		record(this.blockMembers, CAMERA_OFFSET, "vec3 " + CAMERA_OFFSET);
+		this.injectedNames.add(CAMERA_OFFSET);
+	}
+
+	/**
 	 * The colour a sky pass is modulated by, asked for by the one prologue that folds a uniform into
 	 * {@code of_Color}.
 	 * <p>
@@ -4390,6 +4411,7 @@ public final class GlslTranslator {
 
 		if (terrain) {
 			takeTexShrink();
+			takeCameraOffset();
 		}
 
 		if (depth) {

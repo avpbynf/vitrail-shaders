@@ -10,6 +10,7 @@ import dev.vitrail.sodium.SodiumPasses;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -85,6 +86,41 @@ public abstract class MixinDefaultChunkRenderer {
 	/** The pass opened for one terrain pass, or null where the renderer kept the one handed in. */
 	@Unique
 	private @Nullable RenderPass vitrail$opened;
+
+	/**
+	 * Settles which sampler a pack's terrain reads the block atlas through, where the draw begins.
+	 * <p>
+	 * <strong>Why here and not at {@code begin}</strong>: that is where the 0.9.2 the engine compiles
+	 * against hands its sampler over, and it is the one place the releases of the renderer part
+	 * company. Sodium 0.9.3-beta.2 took the argument off {@code begin} - the draw takes the sampler
+	 * straight to the pipeline and nothing between needs it - while the DRAW has carried one on
+	 * every release the renderer has shipped, at the same position and under the same type. Taken by
+	 * type rather than by position for the same reason the pipeline question is: one point, both
+	 * releases.
+	 * <p>
+	 * The pass is still ahead of everything the sampler is read by: {@code begin} runs inside the
+	 * draw and the pipeline is compiled inside that, so this lands before either, as it always did
+	 * on the release where {@code begin} carried it.
+	 * <p>
+	 * <strong>What the pack binds is ours and not the game's, and that is a correction rather than a
+	 * preference.</strong> The game filters the atlas LINEAR and Iris binds NEAREST for every terrain
+	 * draw, so a pack, which is written against Iris, expects NEAREST. What that filter decides on
+	 * cutout foliage is the silhouette rather than the colour, the fragment being discarded on the
+	 * atlas's alpha, and {@code TerrainSampler} carries the whole of it with the references on both
+	 * sides. {@code LegacyTerrainFilter} hands back whatever this road was given, for a comparison,
+	 * which is the game's LINEAR under the camera and NEAREST in the shadow map: what the switch
+	 * moves is the gbuffer half alone.
+	 * <p>
+	 * Every draw comes through here, the shadow map's included: the light's walk hands a sampler of
+	 * its own down the same road, NEAREST rather than the game's
+	 * ({@code sodium/ShadowTerrain.java:337}), and the pack's shadow programs bind what is settled
+	 * here.
+	 */
+	@Inject(method = "render", at = @At("HEAD"), require = 1)
+	private void vitrail$sampler(CallbackInfo callback,
+			@Local(argsOnly = true) GpuSampler terrainSampler) {
+		TerrainDraw.sampler(terrainSampler);
+	}
 
 	// require, because a silently unapplied probe prints the same zeros as an empty rotate, and
 	// the whole point of the clock is telling those two apart.
