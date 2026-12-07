@@ -7,8 +7,13 @@ import dev.vitrail.uniform.UniformSource;
 import dev.vitrail.uniform.Val;
 import dev.vitrail.uniform.WorldState;
 
+import net.caffeinemc.mods.sodium.client.render.chunk.UniformBufferManager;
+
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3dc;
+
+import java.lang.reflect.Method;
 
 /**
  * The fixed function state of a pass drawn over the world rather than over a quad, and the one
@@ -140,9 +145,70 @@ public final class GeometryValues {
 		return SUB_TEXEL_OFFSET - 1.0F / Math.max(1, size) / SUB_TEXEL_PRECISION;
 	}
 
+	/**
+	 * Whether the Sodium standing over this engine draws the terrain against the block-aligned part
+	 * of the camera alone, with the fraction named apart for the shader to take off itself.
+	 * <p>
+	 * Sodium 0.9.3-beta.2 cut the camera in two. Before it, the offset a region is pushed with held
+	 * the camera's whole position and a terrain program needed nothing beyond it; since, the offset
+	 * holds the camera's block-aligned part and the fraction arrives as a uniform of Sodium's own,
+	 * which its shader takes off the vertex and this engine answers for its own. Both halves move
+	 * with the same release: the one that carries the fraction into the global block is the one
+	 * that stopped folding it into the offset, so one question settles both.
+	 * <p>
+	 * <strong>Asked of the running Sodium's shape and not of its version string.</strong> The build
+	 * compiles against the release that still folds the camera in, and the answer has to follow
+	 * whichever release the player stands the mod on top of rather than the one under the compiler.
+	 * The question is the width of the call that writes the global block, read through reflection:
+	 * the parameter the fraction needs was added beside the two that were always there, and asking
+	 * for a method's parameters reads its metadata without running anything of it, on a class that
+	 * every release of the renderer has under the same name. A Sodium that cannot be read at all is
+	 * answered as the folding one, which draws the terrain exactly as this engine always drew it.
+	 */
+	private static final boolean INTEGER_CAMERA_TRANSLATION = integerCameraTranslation();
+
+	private static boolean integerCameraTranslation() {
+		try {
+			for (Method method : UniformBufferManager.class.getDeclaredMethods()) {
+				if (method.getName().equals("update") && method.getParameterCount() == 3) {
+					return true;
+				}
+			}
+		} catch (RuntimeException | LinkageError missing) {
+			// No Sodium classes to read at all, which the engine that asks for them cannot
+			// survive; answered as the folding release rather than refused, for the same
+			// reason as every other default here: the picture is drawn and the name is said.
+		}
+
+		return false;
+	}
+
 	public static void register(UniformCatalog.Builder builder) {
 		builder.add("of_TexShrink", UniformShape.VEC2, (world, out) ->
 				out.set(shrink(world.atlasWidth()), shrink(world.atlasHeight())));
+
+		// The camera's sub-block position, which the terrain prologue takes off its vertex on the
+		// Sodium that stopped folding it into the region offset, and nought on the one that still
+		// does. The shadow pass reads it too, and through the same table: the light's walk hands
+		// the renderer the frame's own camera position, so the fraction of it is the frame's.
+		// <p>
+		// The position is the UNSHIFTED one, which is the one the offset was cut from: a shift
+		// moves what the pack reads and not what the renderer placed the terrain against, and the
+		// two agreeing is the whole of the correction. The fraction is cut TOWARD ZERO rather
+		// than down, which is the way the offset was cut: a camera at a negative coordinate has
+		// its integer part the same either way, and the fraction the other way round would stand
+		// a block away on one side of the origin and not on the other.
+		builder.add("of_CameraOffset", UniformShape.VEC3, (world, out) -> {
+			if (!INTEGER_CAMERA_TRANSLATION) {
+				out.set(0.0F, 0.0F, 0.0F);
+				return;
+			}
+
+			Vector3dc position = world.cameraPositionUnshifted();
+			out.set((float) (position.x() - (int) position.x()),
+					(float) (position.y() - (int) position.y()),
+					(float) (position.z() - (int) position.z()));
+		});
 
 		// A nought, and it is the value rather than a stand-in for one. Iris makes the smoothed
 		// centre depth available to the full screen stages alone, its CompositeDepthTransformer

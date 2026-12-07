@@ -297,6 +297,14 @@ public final class EngineDefines {
 		defines.put("PPT_RAIN", "1");
 		defines.put("PPT_SNOW", "2");
 
+		// The terrain prologue now takes the camera's sub-block position off its vertex through
+		// a uniform of the engine's own, which changes what a fresh translation writes and what
+		// one on disk would answer for. The symbol is empty and no pack reads it: it is posed so
+		// that the translation cache, whose key takes this table whole, does not serve a unit
+		// written before the uniform was served, which would hand a pack the terrain placed
+		// exactly as the game it stands beside draws it, a block at a time under a moving camera.
+		defines.put("TERRAIN_CAMERA_OFFSET_UNIFORM", "");
+
 		// Empty until a caller has a registry to walk, which is the point: a biome symbol invented
 		// here would be a number the engine cannot answer with.
 		environment.biomes().forEach((path, id) ->

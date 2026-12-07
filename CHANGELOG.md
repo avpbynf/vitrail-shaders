@@ -11,6 +11,37 @@ publishing a jar named after one thing and built from another.
 Everything is a pre-release while the version stays under `1.0.0`. Nothing here is a promise about
 what the next one holds.
 
+## Unreleased
+
+### Fixed
+
+- **The world follows the camera smoothly again on Sodium 0.9.3-beta.2 and newer.** Sodium took the
+  camera's fractional position out of the region offset it pushes as a constant and handed it to
+  the shader instead, as a new `u_CameraOffset` uniform that its own terrain program subtracts. A
+  program translated by this engine read the region offset as it always had and never took the
+  fraction off, so the terrain snapped one whole block at a time while the entities and the hand
+  stayed smooth: a world that steps around the camera, which reads as the camera being broken. The
+  fraction is now taken off in the terrain prologue, as a member of this engine's own uniform block
+  answered by the value catalogue, and only on a Sodium that leaves it out of the constant - which is
+  told apart from the ones that keep it there by the shape of the uniform upload rather than by a
+  version string, so the pinned 0.9.2 builds draw exactly as they always did. The shadow walk reads
+  the same fraction off the same frame the light's own offsets were cut from, so the map does not
+  step around the light by the same amount.
+
+- **A world joins again on a newer Sodium than the engine was compiled against, and the frame
+  after a failed load no longer crashes on a camera with no level behind it.** The chunk renderer
+  mixins named the argument lists of Sodium 0.9.2's `begin` and `compileProgram` positionally, and
+  Sodium 0.9.3-beta.2 and 0.9.4 moved those lists: the handlers no longer applied, the renderer's
+  class failed to load while the login packet was being handled, the game carried on without the
+  chunk renderer, and the frame after that died on `Camera.getCameraEntityPartialTicks`
+  dereferencing a level the camera was never given, which is all the crash report said. Every
+  handler now reads what it needs by type through MixinExtras locals, and the terrain sampler is
+  settled at the head of `render`, the one call every build of Sodium's line keeps its arguments
+  on, so the class loads on every build that exists for either game. The camera itself is guarded
+  as well: a load that fails for some other reason answers the partial tick with the tracker's
+  own number instead of throwing, so whatever did break stays visible in the log where it happened
+  instead of one line of `NullPointerException` a screen below.
+
 ## 0.13.0-beta
 
 ### Added

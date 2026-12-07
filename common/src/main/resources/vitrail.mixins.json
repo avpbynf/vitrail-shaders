@@ -15,6 +15,7 @@
 		"sodium.BlockRendererMixin",
 		"BufferBuilderMixin",
 		"access.ByteBufferBuilderAccessor",
+		"CameraMixin",
 		"CardinalLightingMixin",
 		"sodium.ChunkMeshFormatsMixin",
 		"sodium.ChunkVertexMixin",
