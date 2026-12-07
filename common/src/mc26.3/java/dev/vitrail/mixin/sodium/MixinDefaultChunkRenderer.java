@@ -82,82 +82,118 @@ import org.jspecify.annotations.Nullable;
 @Mixin(value = DefaultChunkRenderer.class, remap = false)
 public abstract class MixinDefaultChunkRenderer {
 
-	/** The pass opened for one terrain pass, or null where the renderer kept the one handed in. */
-	@Unique
-	private @Nullable RenderPass vitrail$opened;
+        /** The pass opened for one terrain pass, or null where the renderer kept the one handed in. */
+        @Unique
+        private @Nullable RenderPass vitrail$opened;
 
-	// require, because a silently unapplied probe prints the same zeros as an empty rotate, and
-	// the whole point of the clock is telling those two apart.
-	@Inject(method = "rotate", at = @At("HEAD"), require = 1)
-	private void vitrail$rotateBegin(CallbackInfo ci) {
-		RingTimings.beginRotate();
-	}
+        // require, because a silently unapplied probe prints the same zeros as an empty rotate, and
+        // the whole point of the clock is telling those two apart.
+        @Inject(method = "rotate", at = @At("HEAD"), require = 1)
+        private void vitrail$rotateBegin(CallbackInfo ci) {
+                RingTimings.beginRotate();
+        }
 
-	@Inject(method = "rotate", at = @At("RETURN"), require = 1)
-	private void vitrail$rotateEnd(CallbackInfo ci) {
-		RingTimings.endRotate();
-	}
+        @Inject(method = "rotate", at = @At("RETURN"), require = 1)
+        private void vitrail$rotateEnd(CallbackInfo ci) {
+                RingTimings.endRotate();
+        }
 
-	/**
-	 * Serves every face of a section while the shadow map is drawn.
-	 * <p>
-	 * The batches Sodium builds leave out the faces that point away from the camera, and the light
-	 * is not the camera: a face the player cannot see still stands between the sun and the ground.
-	 * The pipeline of the shadow passes already draws both sides; this reaches the culling that
-	 * happens before any pipeline, when the draw commands are picked. Iris turns the same option
-	 * off at the same point for the same reason.
-	 */
-	@WrapOperation(
-			method = "prepare",
-			at = @At(value = "FIELD",
-					target = "Lnet/caffeinemc/mods/sodium/client/gui/SodiumOptions$PerformanceSettings;"
-							+ "useBlockFaceCulling:Z"))
-	private boolean vitrail$shadowFaces(SodiumOptions.PerformanceSettings settings,
-			Operation<Boolean> original) {
-		return !TerrainDraw.drawingShadow() && original.call(settings);
-	}
+        /**
+         * Records the pass, the stage and the atlas sampler of the chunk draw about to be made, at the
+         * head of the one method handed all three.
+         * <p>
+         * <strong>Why here and not at {@code begin}, where this used to stand.</strong> Sodium
+         * 0.9.3-beta.2 narrowed {@code begin} to the pass and the stage: the fog parameters and the atlas
+         * sampler stopped being arguments of it, and {@code compileProgram} gained a compilation
+         * parameter instead. {@code render} takes all four on that release and on 0.9.2 alike, so one
+         * handler over its arguments serves both. The pass and the stage are written to
+         * {@link SodiumApi} and read where the pipeline is picked, inside {@code begin}, which runs
+         * inside this method: what is recorded here is current there, and a handler that captures no
+         * argument of {@code compileProgram} is the one that applies to both of its signatures.
+         * <p>
+         * <strong>What this binds is the pack's own sampler and not the game's, and that is a correction
+         * rather than a preference.</strong> The game filters the atlas LINEAR and Iris binds NEAREST for
+         * every terrain draw, so a pack, which is written against Iris, expects NEAREST. What that filter
+         * decides on cutout foliage is the silhouette rather than the colour, the fragment being
+         * discarded on the atlas's alpha, and {@link dev.vitrail.render.TerrainSampler} carries the whole
+         * of it with the references on both sides. The choice is made where the pack is known to be
+         * drawing, so that a pass with no pack behind it neither asks nor announces anything.
+         * <p>
+         * Every chunk pass comes through here, the shadow map's included: the light's draw hands a sampler
+         * of its own down the same road, NEAREST rather than the game's
+         * ({@code sodium/ShadowTerrain.java:323}), and the pack's shadow programs bind what is settled
+         * here.
+         */
+        @Inject(method = "render", at = @At("HEAD"))
+        private void vitrail$chunk(ChunkRenderMatrices matrices, ChunkRenderListIterable renderLists,
+                        TerrainRenderPass renderPass, CameraTransform camera, FogParameters parameters,
+                        boolean indexedRenderingEnabled, RenderPass pass, GpuSampler terrainSampler,
+                        GpuBufferSlice uniformData, GpuBuffer sectionTimeInfo, @Nullable OitStage stage,
+                        CallbackInfo callback) {
+                SodiumApi.chunk(renderPass, stage);
+                TerrainDraw.sampler(terrainSampler);
+        }
 
-	/**
-	 * Hands the renderer the pass the pack's program writes, instead of the one it was handed.
-	 */
-	@ModifyVariable(method = "render", require = 1, argsOnly = true,
-			at = @At(value = "LOAD", ordinal = 0))
-	private RenderPass vitrail$pass(RenderPass pass, ChunkRenderMatrices matrices,
-			ChunkRenderListIterable renderLists, TerrainRenderPass renderPass,
-			CameraTransform camera, FogParameters parameters, boolean indexedRenderingEnabled,
-			RenderPass handed, GpuSampler terrainSampler, GpuBufferSlice uniformData,
-			GpuBuffer sectionTimeInfo, @Nullable OitStage stage) {
-		this.vitrail$opened = null;
-		if (stage != null || !(pass instanceof LevelPass || TerrainDraw.drawingShadow())) {
-			return pass;
-		}
+        /**
+         * Serves every face of a section while the shadow map is drawn.
+         * <p>
+         * The batches Sodium builds leave out the faces that point away from the camera, and the light
+         * is not the camera: a face the player cannot see still stands between the sun and the ground.
+         * The pipeline of the shadow passes already draws both sides; this reaches the culling that
+         * happens before any pipeline, when the draw commands are picked. Iris turns the same option
+         * off at the same point for the same reason.
+         */
+        @WrapOperation(
+                        method = "prepare",
+                        at = @At(value = "FIELD",
+                                        target = "Lnet/caffeinemc/mods/sodium/client/gui/SodiumOptions$PerformanceSettings;"
+                                                        + "useBlockFaceCulling:Z"))
+        private boolean vitrail$shadowFaces(SodiumOptions.PerformanceSettings settings,
+                        Operation<Boolean> original) {
+                return !TerrainDraw.drawingShadow() && original.call(settings);
+        }
 
-		TerrainPass ours = SodiumPasses.of(renderPass);
-		RenderTarget target = renderPass.getTarget();
-		RenderPassDescriptor descriptor = ours == null
-				? null
-				: TerrainDraw.descriptor(ours, target.getColorTextureView(),
-						target.getDepthTextureView());
-		if (descriptor == null) {
-			return pass;
-		}
+        /**
+         * Hands the renderer the pass the pack's program writes, instead of the one it was handed.
+         */
+        @ModifyVariable(method = "render", require = 1, argsOnly = true,
+                        at = @At(value = "LOAD", ordinal = 0))
+        private RenderPass vitrail$pass(RenderPass pass, ChunkRenderMatrices matrices,
+                        ChunkRenderListIterable renderLists, TerrainRenderPass renderPass,
+                        CameraTransform camera, FogParameters parameters, boolean indexedRenderingEnabled,
+                        RenderPass handed, GpuSampler terrainSampler, GpuBufferSlice uniformData,
+                        GpuBuffer sectionTimeInfo, @Nullable OitStage stage) {
+                this.vitrail$opened = null;
+                if (stage != null || !(pass instanceof LevelPass || TerrainDraw.drawingShadow())) {
+                        return pass;
+                }
 
-		this.vitrail$opened = GeometryHold.open(RenderSystem.getDevice().createCommandEncoder(),
-				descriptor);
+                TerrainPass ours = SodiumPasses.of(renderPass);
+                RenderTarget target = renderPass.getTarget();
+                RenderPassDescriptor descriptor = ours == null
+                                ? null
+                                : TerrainDraw.descriptor(ours, target.getColorTextureView(),
+                                                target.getDepthTextureView());
+                if (descriptor == null) {
+                        return pass;
+                }
 
-		return this.vitrail$opened;
-	}
+                this.vitrail$opened = GeometryHold.open(RenderSystem.getDevice().createCommandEncoder(),
+                                descriptor);
 
-	/**
-	 * Closes the pass opened above where the renderer returns, as Sodium closed its own.
-	 * {@link GeometryHold} keeps it open for the next terrain pass that writes the same images.
-	 */
-	@Inject(method = "render", at = @At("RETURN"), require = 1)
-	private void vitrail$close(CallbackInfo callback) {
-		RenderPass opened = this.vitrail$opened;
-		this.vitrail$opened = null;
-		if (opened != null) {
-			opened.close();
-		}
-	}
+                return this.vitrail$opened;
+        }
+
+        /**
+         * Closes the pass opened above where the renderer returns, as Sodium closed its own.
+         * {@link GeometryHold} keeps it open for the next terrain pass that writes the same images.
+         */
+        @Inject(method = "render", at = @At("RETURN"), require = 1)
+        private void vitrail$close(CallbackInfo callback) {
+                RenderPass opened = this.vitrail$opened;
+                this.vitrail$opened = null;
+                if (opened != null) {
+                        opened.close();
+                }
+        }
 }
