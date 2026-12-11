@@ -98,6 +98,7 @@ public abstract class PageWidget implements GuiEventListener, NarratableEntry {
 		return isFocused() ? NarrationPriority.FOCUSED : NarrationPriority.NONE;
 	}
 
+
 	@Override
 	public void updateNarration(NarrationElementOutput output) {
 		Component said = narration();

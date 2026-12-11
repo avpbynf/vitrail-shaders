@@ -79,15 +79,15 @@ public final class PanelButton extends Button {
 		return button;
 	}
 
-	@Override
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		boolean hoveredOrFocused = isHovered() || isFocused();
 		ScreenDraw.button(graphics, getX(), getY(), getWidth(), getHeight(),
-				isHoveredOrFocused(), !isActive());
+				hoveredOrFocused, !isActive());
 
 		if (this.icon != null) {
 			this.icon.draw(graphics, getX() + (getWidth() - this.icon.width()) / 2,
 					getY() + (getHeight() - this.icon.height()) / 2,
-					isActive() && isHoveredOrFocused() ? ICON_LIT : ICON_REST);
+					isActive() && hoveredOrFocused ? ICON_LIT : ICON_REST);
 
 			return;
 		}
@@ -95,5 +95,13 @@ public final class PanelButton extends Button {
 		// The label is the game's, so it greys itself when inactive and narrates like every other.
 		extractDefaultLabel(
 				graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+	}
+
+	/**
+	 * The shape the newest game asks for, which is the older one above with the arguments it no
+	 * longer hands; the mouse and the tick went with them, and nothing above reads either.
+	 */
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		extractContents(graphics, 0, 0, 0.0F);
 	}
 }

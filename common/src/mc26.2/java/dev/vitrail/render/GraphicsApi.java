@@ -4,6 +4,7 @@ import dev.vitrail.mixin.access.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -13,6 +14,7 @@ import com.mojang.blaze3d.shaders.ShaderSource;
 import com.mojang.blaze3d.shaders.ShaderType;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderPassDescriptor;
 import com.mojang.blaze3d.textures.GpuSampler;
@@ -23,8 +25,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
+
+import org.joml.Vector4fc;
 
 /**
  * The calls into the game's graphics API that Minecraft 26.2 and 26.3 spell differently, one method
@@ -37,167 +43,214 @@ import java.util.function.BiFunction;
  */
 public final class GraphicsApi {
 
-	private GraphicsApi() {
-	}
+        private GraphicsApi() {
+        }
 
-	/** Binds one sampled image by the name a shader declares it under. */
-	public static void bindTexture(RenderPass pass, String name, GpuTextureView view,
-			GpuSampler sampler) {
-		pass.bindTexture(name, view, sampler);
-	}
+        /** Binds one sampled image by the name a shader declares it under. */
+        public static void bindTexture(RenderPass pass, String name, GpuTextureView view,
+                        GpuSampler sampler) {
+                pass.bindTexture(name, view, sampler);
+        }
 
-	/**
-	 * Sets the pipeline a pass draws with. The device looks up what {@link #compile} built for it,
-	 * and compiles it from the game's own sources where nothing was.
-	 */
-	public static void setPipeline(RenderPass pass, RenderPipeline pipeline) {
-		pass.setPipeline(pipeline);
-	}
+        /**
+         * A colour target as the game's pipeline builder takes it, the format stated where this game
+         * holds it: inside the target state. The 26.4 half drops the format from the state, because
+         * the pass layout there carries it instead, so this is the one spelling a shared build is
+         * written against.
+         */
+        public static ColorTargetState target(Optional<BlendFunction> blend, GpuFormat format,
+                        int writeMask) {
+                return new ColorTargetState(blend, format, writeMask);
+        }
 
-	/**
-	 * Compiles a pipeline into the device's cache, or looks it up there. A resource reload empties
-	 * that cache, which is why the engine asks again rather than keeping the answer.
-	 *
-	 * @param source where the shader text comes from, or null for the game's own sources
-	 * @return what the device holds for the pipeline, which {@link #valid} says the use of
-	 */
-	public static CompiledRenderPipeline compile(GpuDevice device, RenderPipeline pipeline,
-			@Nullable ShaderSource source) {
-		return device.precompilePipeline(pipeline, source);
-	}
+        /** Opens a render pass onto one colour image. */
+        public static RenderPass openPass(CommandEncoder encoder, Supplier<String> label,
+                        GpuTextureView view, Optional<Vector4fc> clear) {
+                return encoder.createRenderPass(label, view, clear);
+        }
 
-	/** Whether a compiled pipeline can be drawn with. */
-	public static boolean valid(@Nullable CompiledRenderPipeline compiled) {
-		return compiled != null && compiled.isValid();
-	}
+        /** The click a button of the settings screen plays, at the pitch the game's own play it. */
+        public static net.minecraft.client.resources.sounds.SimpleSoundInstance uiClickSound(
+                        net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+                return net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, 1);
+        }
 
-	/**
-	 * A shader source answering by id and stage out of a function, which on this game is all a
-	 * source is.
-	 */
-	public static ShaderSource source(BiFunction<Identifier, ShaderType, @Nullable String> shaders) {
-		return shaders::apply;
-	}
+        /** The image a stitched atlas carries. */
+        public static com.mojang.blaze3d.textures.GpuTexture textureOf(
+                        net.minecraft.client.renderer.texture.TextureAtlas atlas) {
+                return atlas.getTexture();
+        }
 
-	/** The text a source holds for one stage, or null where it holds none. */
-	public static @Nullable String shaderText(ShaderSource source, Identifier id, ShaderType type) {
-		return source.get(id, type);
-	}
+        /** Writes one mip level of an image into a region of a texture. */
+        public static void writeLevel(CommandEncoder encoder, com.mojang.blaze3d.textures.GpuTexture texture,
+                        com.mojang.blaze3d.platform.NativeImage image, int level, int x, int y) {
+                encoder.writeToTexture(texture, image, level, 0, x, y);
+        }
 
-	/** A bind group of sampled images and nothing else, in the order named. */
-	public static BindGroupLayout samplers(String... names) {
-		BindGroupLayout.Builder builder = BindGroupLayout.builder();
-		for (String name : names) {
-			builder.withSampler(name);
-		}
+        /** The most colour attachments a pass of this game may carry. */
+        public static int maxColourAttachments(com.mojang.blaze3d.systems.GpuDevice device) {
+                return device.getDeviceInfo().limits().maxColorAttachments();
+        }
 
-		return builder.build();
-	}
+        /** Opens a render pass onto one colour image and one depth image. */
+        public static RenderPass openPass(CommandEncoder encoder, Supplier<String> label,
+                        GpuTextureView colour, Optional<Vector4fc> clearColour, GpuTextureView depth,
+                        OptionalDouble clearDepth) {
+                return encoder.createRenderPass(label, colour, clearColour, depth, clearDepth);
+        }
 
-	/**
-	 * A bind group of one uniform block followed by sampled images, in the order named, which is
-	 * the shape every full screen pass of the engine's own declares.
-	 */
-	public static BindGroupLayout blockAndSamplers(String block, String... samplers) {
-		BindGroupLayout.Builder builder = BindGroupLayout.builder()
-				.withUniform(block, UniformType.UNIFORM_BUFFER);
-		for (String name : samplers) {
-			withSampler(builder, name);
-		}
+        /**
+         * Sets the pipeline a pass draws with. The device looks up what {@link #compile} built for it,
+         * and compiles it from the game's own sources where nothing was.
+         */
+        public static void setPipeline(RenderPass pass, RenderPipeline pipeline) {
+                pass.setPipeline(pipeline);
+        }
 
-		return builder.build();
-	}
+        /**
+         * Compiles a pipeline into the device's cache, or looks it up there. A resource reload empties
+         * that cache, which is why the engine asks again rather than keeping the answer.
+         *
+         * @param source where the shader text comes from, or null for the game's own sources
+         * @return what the device holds for the pipeline, which {@link #valid} says the use of
+         */
+        public static CompiledRenderPipeline compile(GpuDevice device, RenderPipeline pipeline,
+                        @Nullable ShaderSource source) {
+                return device.precompilePipeline(pipeline, source);
+        }
 
-	/** Declares one sampled image on a bind group being built. */
-	public static BindGroupLayout.Builder withSampler(BindGroupLayout.Builder builder, String name) {
-		return builder.withSampler(name);
-	}
+        /** Whether a compiled pipeline can be drawn with. */
+        public static boolean valid(@Nullable CompiledRenderPipeline compiled) {
+                return compiled != null && compiled.isValid();
+        }
 
-	/** The id a pipeline names its vertex stage by. */
-	public static Identifier vertexShader(RenderPipeline pipeline) {
-		return pipeline.getVertexShader();
-	}
+        /**
+         * A shader source answering by id and stage out of a function, which on this game is all a
+         * source is.
+         */
+        public static ShaderSource source(BiFunction<Identifier, ShaderType, @Nullable String> shaders) {
+                return shaders::apply;
+        }
 
-	/** The id a pipeline names its fragment stage by. */
-	public static Identifier fragmentShader(RenderPipeline pipeline) {
-		return pipeline.getFragmentShader();
-	}
+        /** The text a source holds for one stage, or null where it holds none. */
+        public static @Nullable String shaderText(ShaderSource source, Identifier id, ShaderType type) {
+                return source.get(id, type);
+        }
 
-	/** The state of a pipeline's first colour target, or null where it writes none. */
-	public static @Nullable ColorTargetState colorTarget(RenderPipeline pipeline) {
-		return pipeline.getColorTargetState();
-	}
+        /** A bind group of sampled images and nothing else, in the order named. */
+        public static BindGroupLayout samplers(String... names) {
+                BindGroupLayout.Builder builder = BindGroupLayout.builder();
+                for (String name : names) {
+                        builder.withSampler(name);
+                }
 
-	/** The state of every colour target a pipeline writes, one per attachment, in order. */
-	public static List<@Nullable ColorTargetState> colorTargets(RenderPipeline pipeline) {
-		@Nullable ColorTargetState[] states = pipeline.getColorTargetStates();
-		return states == null ? List.of() : Arrays.asList(states);
-	}
+                return builder.build();
+        }
 
-	/**
-	 * A texture target of one colour format, with a depth image of the game's default format where
-	 * {@code depth} asks for one.
-	 */
-	public static TextureTarget textureTarget(@Nullable String label, int width, int height,
-			boolean depth, GpuFormat colour) {
-		return new TextureTarget(label, width, height, depth, colour);
-	}
+        /**
+         * A bind group of one uniform block followed by sampled images, in the order named, which is
+         * the shape every full screen pass of the engine's own declares.
+         */
+        public static BindGroupLayout blockAndSamplers(String block, String... samplers) {
+                BindGroupLayout.Builder builder = BindGroupLayout.builder()
+                                .withUniform(block, UniformType.UNIFORM_BUFFER);
+                for (String name : samplers) {
+                        withSampler(builder, name);
+                }
 
-	/** Whether a render target carries a depth image beside its colour. */
-	public static boolean hasDepth(RenderTarget target) {
-		return target.useDepth;
-	}
+                return builder.build();
+        }
 
-	/** The area a pass descriptor restricts drawing to, or null where it draws everywhere. */
-	public static RenderPass.@Nullable RenderArea renderArea(RenderPassDescriptor descriptor) {
-		return descriptor.renderArea;
-	}
+        /** Declares one sampled image on a bind group being built. */
+        public static BindGroupLayout.Builder withSampler(BindGroupLayout.Builder builder, String name) {
+                return builder.withSampler(name);
+        }
 
-	/**
-	 * A built descriptor with its depth attachment replaced, which on this game is the same object
-	 * filled in place.
-	 */
-	public static RenderPassDescriptor withDepthAttachment(RenderPassDescriptor descriptor,
-			GpuTextureView view, OptionalDouble clear) {
-		return descriptor.withDepthAttachment(view, clear);
-	}
+        /** The id a pipeline names its vertex stage by. */
+        public static Identifier vertexShader(RenderPipeline pipeline) {
+                return pipeline.getVertexShader();
+        }
 
-	/**
-	 * Takes every compiled pipeline that declares the game's entity format out of the device's
-	 * cache, so the next bind compiles it against the mesh now in force, and answers with their
-	 * keys. The compiled objects are kept aside and freed at the next safe purge, which is
-	 * {@link StalePipelines}'s whole reason to exist on this game.
-	 *
-	 * @return the keys taken out, or null where the device is not the one this engine keeps a
-	 *         cache hook on
-	 */
-	public static @Nullable List<RenderPipeline> dropEntityPipelines(GpuDevice device) {
-		return ((GpuDeviceAccessor) device).vitrail$backend() instanceof StalePipelines stale
-				? stale.vitrail$dropEntityPipelines()
-				: null;
-	}
+        /** The id a pipeline names its fragment stage by. */
+        public static Identifier fragmentShader(RenderPipeline pipeline) {
+                return pipeline.getFragmentShader();
+        }
 
-	/**
-	 * Ends the pass the level is being drawn through, where the game draws the whole level through
-	 * one. This game opens a pass per phase, so there is none to end.
-	 */
-	public static void suspendLevelPass() {
-		// Nothing: every phase of the level closes its own pass on this game.
-	}
+        /** The state of a pipeline's first colour target, or null where it writes none. */
+        public static @Nullable ColorTargetState colorTarget(RenderPipeline pipeline) {
+                return pipeline.getColorTargetState();
+        }
 
-	/**
-	 * Gives a pipeline the room Sodium's region offset takes. This game pushes it to every pipeline
-	 * whose name says sodium, whatever the pipeline declares, so there is nothing to declare.
-	 */
-	public static void withSodiumPushConstants(RenderPipeline.Builder builder) {
-		// Nothing: the backend decides by the pipeline's name on this game.
-	}
+        /** The state of every colour target a pipeline writes, one per attachment, in order. */
+        public static List<@Nullable ColorTargetState> colorTargets(RenderPipeline pipeline) {
+                @Nullable ColorTargetState[] states = pipeline.getColorTargetStates();
+                return states == null ? List.of() : Arrays.asList(states);
+        }
 
-	/**
-	 * Carries a pipeline's push constants over to a builder rebuilding it. Nothing to carry on this
-	 * game, where the name alone decides them.
-	 */
-	public static void copyPushConstants(RenderPipeline.Builder builder, RenderPipeline from) {
-		// Nothing: the rebuilt pipeline keeps the name that decides them.
-	}
+        /**
+         * A texture target of one colour format, with a depth image of the game's default format where
+         * {@code depth} asks for one.
+         */
+        public static TextureTarget textureTarget(@Nullable String label, int width, int height,
+                        boolean depth, GpuFormat colour) {
+                return new TextureTarget(label, width, height, depth, colour);
+        }
+
+        /** Whether a render target carries a depth image beside its colour. */
+        public static boolean hasDepth(RenderTarget target) {
+                return target.useDepth;
+        }
+
+        /** The area a pass descriptor restricts drawing to, or null where it draws everywhere. */
+        public static RenderPass.@Nullable RenderArea renderArea(RenderPassDescriptor descriptor) {
+                return descriptor.renderArea;
+        }
+
+        /**
+         * A built descriptor with its depth attachment replaced, which on this game is the same object
+         * filled in place.
+         */
+        public static RenderPassDescriptor withDepthAttachment(RenderPassDescriptor descriptor,
+                        GpuTextureView view, OptionalDouble clear) {
+                return descriptor.withDepthAttachment(view, clear);
+        }
+
+        /**
+         * Takes every compiled pipeline that declares the game's entity format out of the device's
+         * cache, so the next bind compiles it against the mesh now in force, and answers with their
+         * keys. The compiled objects are kept aside and freed at the next safe purge, which is
+         * {@link StalePipelines}'s whole reason to exist on this game.
+         *
+         * @return the keys taken out, or null where the device is not the one this engine keeps a
+         *         cache hook on
+         */
+        public static @Nullable List<RenderPipeline> dropEntityPipelines(GpuDevice device) {
+                return ((GpuDeviceAccessor) device).vitrail$backend() instanceof StalePipelines stale
+                                ? stale.vitrail$dropEntityPipelines()
+                                : null;
+        }
+
+        /**
+         * Ends the pass the level is being drawn through, where the game draws the whole level through
+         * one. This game opens a pass per phase, so there is none to end.
+         */
+        public static void suspendLevelPass() {
+                // Nothing: every phase of the level closes its own pass on this game.
+        }
+
+        /**
+         * Gives a pipeline the room Sodium's region offset takes. This game pushes it to every pipeline
+         * whose name says sodium, whatever the pipeline declares, so there is nothing to declare.
+         */
+        public static void withSodiumPushConstants(RenderPipeline.Builder builder) {
+                // Nothing: the backend decides by the pipeline's name on this game.
+        }
+
+        /**
+         * Carries a pipeline's push constants over to a builder rebuilding it. Nothing to carry on this
+         * game, where the name alone decides them.
+         */
+        public static void copyPushConstants(RenderPipeline.Builder builder, RenderPipeline from) {
+                // Nothing: the rebuilt pipeline keeps the name that decides them.
+        }
 }

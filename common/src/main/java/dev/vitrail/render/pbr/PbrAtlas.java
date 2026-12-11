@@ -1,6 +1,7 @@
 package dev.vitrail.render.pbr;
 
 import dev.vitrail.Vitrail;
+import dev.vitrail.render.GraphicsApi;
 
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -158,7 +159,7 @@ final class PbrAtlas implements AutoCloseable {
 
 			for (Sprite sprite : found) {
 				for (int level = 0; level < levels; level++) {
-					encoder.writeToTexture(texture, sprite.levels()[level], level, 0,
+					GraphicsApi.writeLevel(encoder, texture, sprite.levels()[level], level,
 							sprite.x() >> level, sprite.y() >> level);
 				}
 			}

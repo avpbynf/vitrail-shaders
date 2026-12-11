@@ -120,7 +120,7 @@ final class ChainPresent {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.samplers(SAMPLER))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), SCREEN_FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), SCREEN_FORMAT,
 						ColorTargetState.WRITE_COLOR))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)
@@ -170,7 +170,7 @@ final class ChainPresent {
 			return false;
 		}
 
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, into, Optional.empty())) {
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, into, Optional.empty())) {
 			GraphicsApi.setPipeline(pass, this.pipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setVertexBuffer(0, quad.slice());

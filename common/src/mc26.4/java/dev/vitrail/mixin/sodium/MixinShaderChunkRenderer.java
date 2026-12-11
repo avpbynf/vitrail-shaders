@@ -1,0 +1,153 @@
+package dev.vitrail.mixin.sodium;
+
+import dev.vitrail.sodium.SodiumApi;
+import dev.vitrail.sodium.SodiumPasses;
+import dev.vitrail.pack.program.TerrainPass;
+import dev.vitrail.render.TerrainDraw;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend;
+import net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
+import net.minecraft.client.renderer.oit.OitStage;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.Map;
+
+/**
+ * Hands Sodium the pack's own programs in place of its chunk shader, one per pass.
+ * <p>
+ * The head of {@code compileProgram} is the whole hook: it is one point, it has no state of its own,
+ * and short circuiting it there leaves Sodium's memo untouched, so nothing of ours is ever handed
+ * back once this is turned off. What that memo answers when the pass is left to Sodium is a question
+ * of its own, and {@link #vitrail$ofThisFormat} is where it is asked.
+ * <p>
+ * The three passes are told apart by identity against {@code DefaultTerrainRenderPasses}, and a pass
+ * that is none of the three is left to Sodium. That is not defensive: {@code TerrainRenderPass} is a
+ * plain class and not an enum, so a mod adding one is a thing the type allows, and drawing it with a
+ * program written for another pass would be silently wrong.
+ * <p>
+ * It is also the last point before Sodium opens its render pass, which is why the pipeline is
+ * compiled, the buffers made and this frame's uniform block written from here rather than from the
+ * bind: creating a texture or a buffer records a barrier into the very command buffer a pass would
+ * be recording into, and a clear refuses outright while one is open.
+ * <p>
+ * The vertex format is shadowed rather than looked up. It is the one the renderer will really bind,
+ * whereas {@code ChunkMeshFormats.getCurrent()} is what it would have chosen, and the two parting
+ * company would be a mismatch nothing reports: an element the shader does not declare shifts the
+ * location of every element after it in silence.
+ * <p>
+ * <strong>The 26.4 half</strong>, against Sodium 0.9.4 for that game, which carries the shape
+ * 0.9.3-beta.2 set. {@code begin} and {@code compileProgram} take an order
+ * independent stage beside the pass, null on the classic road, and
+ * {@code compileProgram} takes a compilation parameter beside those two, while {@code begin} lost
+ * the fog parameters and the atlas sampler it used to be handed on 0.9.2. A handler that captures
+ * no argument of {@code compileProgram} applies to either of its signatures, so it reads the pass
+ * and the stage from {@link SodiumApi}, which the head of the renderer's {@code render} writes: that
+ * method hands the pass, the stage and the sampler to everything under it on both releases alike,
+ * and {@code begin}, which calls this, is called from {@code render} alone. The pack's program is
+ * handed back on the classic road alone, and the memo check reads the first lookup of the method,
+ * which is the classic one. The order independent road runs only while no pack draws, and it keeps
+ * Sodium's own sets and its own memo exactly as they come. Sodium is handed a pass already open on
+ * this game rather than opening one after this, so what cannot happen inside a pass goes through the
+ * encoder, which steps the level's pass aside for a clear; creating an image or a buffer records
+ * nothing into a pass on this game, the backend recording that into a command buffer of its own.
+ */
+@Mixin(value = ShaderChunkRenderer.class, remap = false)
+public abstract class MixinShaderChunkRenderer {
+
+        @Shadow
+        protected VertexFormat vertexFormat;
+
+        /**
+         * Answers with the pack's own program in place of Sodium's, for the pass being drawn.
+         * <p>
+         * The handler takes no argument of the method and reads the pass and the stage from
+         * {@link SodiumApi} instead, because a handler that captures the arguments is bound to one
+         * signature and 0.9.3-beta.2 gave {@code compileProgram} a third one: capturing nothing
+         * applies to both, and what this needs of the arguments is written to that holder at the head
+         * of {@code render}, which always encloses this call, whatever the signature.
+         * <p>
+         * The region offset arrives through push constants, which only the Vulkan backend pushes at
+         * all: under OpenGL Sodium sets it as an ordinary uniform and our shader would read nothing.
+         * An order independent stage asks for one of Sodium's own sets, which no pack answers for.
+         */
+        @Inject(method = "compileProgram", at = @At("HEAD"), cancellable = true)
+        private void vitrail$terrain(CallbackInfoReturnable<RenderPipeline> callback) {
+                if (DrawBackend.BACKEND == DrawBackend.OPENGL || SodiumApi.chunkStage() != null) {
+                        return;
+                }
+
+                TerrainRenderPass pass = SodiumApi.chunkPass();
+                TerrainPass ours = pass == null ? null : SodiumPasses.of(pass);
+                if (ours == null) {
+                        return;
+                }
+
+                RenderPipeline pipeline = TerrainDraw.pipeline(ours, this.vertexFormat, pass.getAtlas());
+                if (pipeline != null) {
+                        callback.setReturnValue(pipeline);
+                }
+        }
+
+        /**
+         * Hands the renderer its own memoised pipeline back only when that pipeline was built for the
+         * format this renderer binds, and reports a miss otherwise so that it is built again.
+         * <p>
+         * <strong>The memo is static and keyed by the render pass alone.</strong> The three passes are
+         * immortal instances of {@code DefaultTerrainRenderPasses}, the map is a static field, and what
+         * it holds declares the vertex format of whichever renderer built it,
+         * {@code withVertexBinding(0, this.vertexFormat)}. Nothing ever empties it, and the renderer's own
+         * {@code delete} is not an oversight either: what it frees is the index buffer and the draw context
+         * it owns, and the half it inherits is a plain return.
+         * <p>
+         * Everything else that holds a stride is rebuilt when the format moves - the section manager, the
+         * chunk renderer it constructs from the format in force, the mesh of every section - so this memo
+         * is the one thing that survives the rebuild carrying the old one. And it is handed to the game's
+         * own chunk shader, which draws the terrain wherever this engine gives a pass back, warm up
+         * included. A pipeline declaring 44 bytes a vertex over a mesh written at 20 reads every position
+         * out of the middle of some other vertex: the terrain comes out as stretched coloured spikes while
+         * the sky, the entities and the interface stay right. That is what dropping a pack to {@code none}
+         * in a running game did, and the same mechanism says the first frames after picking one are drawn
+         * from a pipeline left over at Sodium's own stride.
+         * <p>
+         * <strong>The Sodium this could not happen on says what the key is missing.</strong> Its memo was
+         * one per renderer and keyed by {@code ChunkShaderOptions}, which carries the
+         * {@code ChunkVertexType} itself, so an entry built for one format could not answer for another.
+         * This asks the same question where the answer is used rather than rekeying a map that is not
+         * ours, and it costs one reference comparison per pass and frame.
+         * <p>
+         * <strong>What building one again costs is real and bounded.</strong> The device keeps the
+         * compiled pipeline in an identity map from the description it was compiled from, and only a
+         * resource reload empties it, so the one left behind by a switch lives until the next reload:
+         * three at most for each time the format moves. The alternative is the wrong picture.
+         * <p>
+         * <strong>{@code require = 1}, and what it guards is the lookup being there at all.</strong> A
+         * Sodium that put the format back in its key would go on asking the same map the same way, so
+         * this would go on applying and its comparison would simply never refuse anything. What fails the
+         * injection is the memo being dropped or reached by some other road, and refusing to load then
+         * names the one thing that moved. Failing quietly is the other way round: a world destroyed a
+         * pack switch later, and nothing on screen pointing anywhere near here.
+         */
+        @Redirect(method = "compileProgram",
+                        at = @At(value = "INVOKE", target = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;",
+                                        ordinal = 0),
+                        require = 1)
+        private Object vitrail$ofThisFormat(Map<?, ?> memo, Object pass) {
+                Object found = memo.get(pass);
+                // A pipeline binding nothing at nought is no more usable than one binding another format, and
+                // the renderer builds none: every road into this map goes through its own vertex binding.
+                if (found instanceof RenderPipeline pipeline
+                                && !this.vertexFormat.equals(pipeline.getVertexFormatBinding(0))) {
+                        return null;
+                }
+
+                return found;
+        }
+}

@@ -791,7 +791,7 @@ public final class RenderScale {
 	/** One full screen pass: sample one image whole, write another whole. */
 	private static void draw(CommandEncoder encoder, GpuDevice device, RenderPipeline pipeline,
 			GpuTextureView from, GpuTextureView into, FilterMode filter, String label) {
-		try (RenderPass pass = encoder.createRenderPass(() -> label, into, Optional.empty())) {
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> label, into, Optional.empty())) {
 			GraphicsApi.setPipeline(pass, pipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setVertexBuffer(0, quad(device).slice());
@@ -810,7 +810,7 @@ public final class RenderScale {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.samplers(SAMPLER))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)

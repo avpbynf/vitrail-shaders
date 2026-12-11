@@ -1,5 +1,6 @@
 package dev.vitrail.render;
 
+import dev.vitrail.SodiumTerrainOffset;
 import dev.vitrail.dh.DhDepth;
 import dev.vitrail.pack.id.NameIds;
 import dev.vitrail.pack.model.RenderStage;
@@ -100,6 +101,13 @@ public final class FrameState implements WorldState {
 	/** Refilled every frame by the reading of Distant Horizons, and never read outside it. */
 	private final Vector2f distantPlanes = new Vector2f();
 	private final CameraShift shift = new CameraShift();
+
+	/**
+	 * What a chunk pass takes off its region offset, written once a frame beside the shift and read
+	 * by every chunk program of it. Nought unless the Sodium in front leaves the fraction out, which
+	 * is {@link SodiumTerrainOffset}'s to say.
+	 */
+	private final Vector3f sodiumCameraOffset = new Vector3f();
 
 	private PackDirectives directives = PackDirectives.defaults();
 
@@ -373,6 +381,11 @@ public final class FrameState implements WorldState {
 		// give both of them a lag that only shows while the player moves.
 		this.shift.advance(cameraState.pos);
 
+		// Beside the shift and not after it, because it is read off the same position: the fraction
+		// Sodium left out of a region offset is the fraction of the camera it measured that offset
+		// from, and the shifted one differs from it by whole blocks, which is no part of a fraction.
+		SodiumTerrainOffset.write(this.shift.unshifted(), this.sodiumCameraOffset);
+
 		readWorld(level, camera);
 		readFog(cameraState);
 		readPlayer(minecraft, level, camera);
@@ -392,6 +405,7 @@ public final class FrameState implements WorldState {
 	public void reset() {
 		this.view.reset();
 		this.shift.reset();
+		this.sodiumCameraOffset.set(0.0F, 0.0F, 0.0F);
 		FrameSmoothed.forgetAll();
 		this.timed = false;
 		this.frameCounter = 0;
@@ -581,8 +595,8 @@ public final class FrameState implements WorldState {
 
 		// Clamped because some servers send values outside the range, and a pack that trusts them
 		// draws weather harder than weather.
-		this.rainStrength = Mth.clamp(level.getRainLevel(pt), 0.0F, 1.0F);
-		this.thunderStrength = Mth.clamp(level.getThunderLevel(pt), 0.0F, 1.0F);
+		this.rainStrength = Math.clamp(level.getRainLevel(pt), 0.0F, 1.0F);
+		this.thunderStrength = Math.clamp(level.getThunderLevel(pt), 0.0F, 1.0F);
 
 		this.dimensionOrdinal = dimensionOrdinal(level);
 
@@ -679,7 +693,7 @@ public final class FrameState implements WorldState {
 
 		this.nightVision = nightVision(player, cameraEntity, pt);
 		this.darknessLightFactor = darknessLightFactor(minecraft, player, pt);
-		this.playerMood = player == null ? 0.0F : Mth.clamp(player.getCurrentMood(), 0.0F, 1.0F);
+		this.playerMood = player == null ? 0.0F : Math.clamp(player.getCurrentMood(), 0.0F, 1.0F);
 
 		readFlags(player);
 		readStats(minecraft, player);
@@ -721,7 +735,7 @@ public final class FrameState implements WorldState {
 		}
 
 		return blindness.isInfiniteDuration() ? 1.0F
-				: Mth.clamp(blindness.getDuration() / 20.0F, 0.0F, 1.0F);
+				: Math.clamp(blindness.getDuration() / 20.0F, 0.0F, 1.0F);
 	}
 
 	/**
@@ -737,12 +751,12 @@ public final class FrameState implements WorldState {
 	private static float nightVision(LocalPlayer player, Entity cameraEntity, float pt) {
 		if (cameraEntity instanceof LivingEntity living
 				&& living.hasEffect(MobEffects.NIGHT_VISION)) {
-			return Mth.clamp(GameRenderer.nightVisionScale(living, pt), 0.0F, 1.0F);
+			return Math.clamp(GameRenderer.nightVisionScale(living, pt), 0.0F, 1.0F);
 		}
 
 		if (player != null && player.getWaterVision() > 0.0F
 				&& player.hasEffect(MobEffects.CONDUIT_POWER)) {
-			return Mth.clamp(player.getWaterVision(), 0.0F, 1.0F);
+			return Math.clamp(player.getWaterVision(), 0.0F, 1.0F);
 		}
 
 		return 0.0F;
@@ -1307,6 +1321,11 @@ public final class FrameState implements WorldState {
 	@Override
 	public Vector3dc previousCameraPositionUnshifted() {
 		return this.shift.previousUnshifted();
+	}
+
+	@Override
+	public Vector3fc sodiumCameraOffset() {
+		return this.sodiumCameraOffset;
 	}
 
 	// world

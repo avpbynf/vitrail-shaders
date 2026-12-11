@@ -756,7 +756,7 @@ final class ColorTargets {
 
 		return device == null
 				? ASSUMED_COLOR_ATTACHMENTS
-				: Math.max(1, device.getDeviceInfo().limits().maxColorAttachments());
+				: Math.max(1, GraphicsApi.maxColourAttachments(device));
 	}
 
 	/**

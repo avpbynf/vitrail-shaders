@@ -60,3 +60,5 @@ jobs:
       - run: ./gradlew build
 
       - run: ./gradlew build -Pminecraft=26.3
+
+      - run: ./gradlew build -Pminecraft=26.4

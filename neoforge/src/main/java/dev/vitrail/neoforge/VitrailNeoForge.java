@@ -1,5 +1,6 @@
 package dev.vitrail.neoforge;
 
+import dev.vitrail.render.GraphicsApi;
 import dev.vitrail.platform.EngineStages;
 import dev.vitrail.render.pbr.PbrAtlases;
 import dev.vitrail.screen.PackScreens;
@@ -107,6 +108,7 @@ public final class VitrailNeoForge {
 	 */
 	private void onAtlasStitched(TextureAtlasStitchedEvent event) {
 		TextureAtlas atlas = event.getAtlas();
-		PbrAtlases.stitched(atlas.location(), atlas.getTexture(), atlas.getTextures().values());
+		PbrAtlases.stitched(atlas.location(), GraphicsApi.textureOf(atlas),
+				atlas.getTextures().values());
 	}
 }

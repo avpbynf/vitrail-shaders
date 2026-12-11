@@ -629,7 +629,7 @@ public final class DistantDraw extends FamilyDraw {
 
 		// Neither attachment is cleared, and neither needs to be: the draw covers both whole, the
 		// depth test being ALWAYS and the colour written on every texel.
-		try (RenderPass pass = device.createCommandEncoder().createRenderPass(
+		try (RenderPass pass = GraphicsApi.openPass(device.createCommandEncoder(), 
 				() -> SEED_LABEL, this.worldCarried.view(), Optional.empty(), this.blendedView,
 				java.util.OptionalDouble.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
@@ -862,7 +862,7 @@ public final class DistantDraw extends FamilyDraw {
 		}
 
 		try (RenderPass pass = descriptor == null
-				? encoder.createRenderPass(() -> "Vitrail " + element.element(),
+				? GraphicsApi.openPass(encoder, () -> "Vitrail " + element.element(),
 						main.getColorTextureView(), Optional.empty(), into, clear)
 				: GeometryHold.open(encoder, descriptor)) {
 			GraphicsApi.setPipeline(pass, pipeline);
@@ -1038,7 +1038,7 @@ public final class DistantDraw extends FamilyDraw {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.blockAndSamplers(SEED_BLOCK, SEED_WORLD, SEED_FAR))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), CARRIED_FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), CARRIED_FORMAT,
 						ColorTargetState.WRITE_ALL))
 				// ALWAYS and not the reversed test every other pass of this engine carries: what is
 				// written is already the nearer of the two, worked out in the shader, and a test

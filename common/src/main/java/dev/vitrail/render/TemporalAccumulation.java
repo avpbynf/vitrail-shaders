@@ -323,7 +323,7 @@ public final class TemporalAccumulation {
 					.putFloat(weight);
 		}
 
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, this.history[into].view(),
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, this.history[into].view(),
 				Optional.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
 			RenderSystem.bindDefaultUniforms(pass);
@@ -445,7 +445,7 @@ public final class TemporalAccumulation {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.blockAndSamplers(UNIFORM_BLOCK, CURRENT, HISTORY, VECTORS))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)

@@ -5,6 +5,7 @@ import dev.vitrail.Vitrail;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.vitrail.render.GraphicsApi;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
@@ -141,7 +142,7 @@ public final class ScreenDraw {
 	 */
 	public static void clickSound() {
 		Minecraft.getInstance().getSoundManager()
-				.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+				.play(GraphicsApi.uiClickSound(SoundEvents.UI_BUTTON_CLICK));
 	}
 
 	/**

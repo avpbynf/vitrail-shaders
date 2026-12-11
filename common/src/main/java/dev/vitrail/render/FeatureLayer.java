@@ -204,7 +204,7 @@ final class FeatureLayer {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.samplers(SAMPLER))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(
+				.withColorTargetState(GraphicsApi.target(
 						Optional.of(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA), destination,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
@@ -302,7 +302,7 @@ final class FeatureLayer {
 			return;
 		}
 
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, into, clear)) {
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, into, clear)) {
 			GraphicsApi.setPipeline(pass, this.pipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setVertexBuffer(0, quad.slice());

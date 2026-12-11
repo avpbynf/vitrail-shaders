@@ -358,28 +358,32 @@ To run the mod in a development client instead of installing it:
 gradlew.bat :neoforge:runClient
 ```
 
-### One tree, two games
+### One tree, three games
 
-The tree builds a jar for Minecraft 26.2 and one for 26.3, one game per invocation. `minecraft` in
-`gradle.properties` names the default and `-Pminecraft=` picks the other:
+The tree builds a jar for Minecraft 26.2, 26.3 and 26.4, one game per invocation. `minecraft` in
+`gradle.properties` names the default and `-Pminecraft=` picks another:
 
 ```
 gradlew.bat build
 gradlew.bat build -Pminecraft=26.3
+gradlew.bat build -Pminecraft=26.4
 ```
 
 Everything that follows the game, from NeoForm and NeoForge to Sodium and the two Fabric API
 modules, is in `versions/<version>.properties`. Each game builds into `build/mc<version>/` of every
-module, so switching does not recompile from nothing, and both merged jars land in `build/libs`
-side by side. A change is green when both builds are, which is what the build workflow runs.
+module, so switching does not recompile from nothing, and the merged jars land in `build/libs`
+side by side. A change is green when all three builds are, which is what the build workflow runs.
 
-Where the two games differ, the difference is a whole file and never a branch inside one:
+Where the games differ, the difference is a whole file and never a branch inside one:
 
 - `src/main/` is shared, written against the 26.2 names. 26.3 moved most of the render API from
   `com.mojang.blaze3d` to `com.mojang.renderpearl` under the same simple names, and a 26.3 build
   compiles the shared sources rewritten through `versions/26.3.remap`, a copy under `build/` whose
-  line numbers are the original's. A class the shared tree names that moved is added to that file,
-  not written twice.
+  line numbers are the original's. 26.4 brought part of that API back under `com.mojang.blaze3d`
+  and moved the rest around inside `com.mojang.renderpearl`, and a 26.4 build rewrites through
+  `versions/26.4.remap`, which carries only what the shared names still need; a class that landed
+  back where the shared tree names it needs no entry. A class the shared tree names that moved
+  is added to the one of these it belongs in, not written twice.
 - `src/mc<version>/` holds what one game compiles, added to the source set beside `src/main/` and
   never laid over it. A class that differs exists once per game under the same name and the same
   surface, `render/GraphicsApi` and `render/GameRender` being the two seams most calls go through;
