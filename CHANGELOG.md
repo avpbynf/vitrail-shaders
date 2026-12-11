@@ -13,6 +13,13 @@ what the next one holds.
 
 ## Unreleased
 
+### Added
+
+- **Minecraft 26.4 is supported, with a jar of its own.** The same tree builds one jar per game,
+  `+mc26.4` beside `+mc26.2` and `+mc26.3`, and each still refuses to load under a game it was
+  not built for. The moves the game made inside its graphics API are carried by the per-game
+  sources, so nothing a pack sees changed with the game.
+
 ### Fixed
 
 - **The world follows the camera again on Sodium 0.9.3-beta.2 and later.** Those releases stopped
