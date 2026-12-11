@@ -42,17 +42,26 @@ public final class TextureButton extends Button {
 				message);
 	}
 
-	@Override
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		// Grey wins over lit, which is the order the game's own image button reads them in.
+		// Grey wins over lit, which is the order the game's own image button reads them in. The
+		// hover is read off the widget rather than the mouse, which the newest game stopped handing
+		// down and the older two never read out of these arguments anyway.
 		int row = this.v;
 		if (!isActive()) {
 			row = this.v + this.step * 2;
-		} else if (isHoveredOrFocused()) {
+		} else if (isHovered() || isFocused()) {
 			row = this.v + this.step;
 		}
 
 		graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, getX(), getY(), this.u, row,
 				this.width, this.height, ATLAS, ATLAS);
+	}
+
+	/**
+	 * The shape the newest game asks for, which is the older one above with the arguments it no
+	 * longer hands: the mouse and the tick went with them, and the hover is the widget's own.
+	 */
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		extractContents(graphics, 0, 0, 0.0F);
 	}
 }

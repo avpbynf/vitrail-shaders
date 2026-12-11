@@ -807,7 +807,7 @@ final class GeometryProgram {
 					// The mask is written outright and never blended, whatever the pack asked for its
 					// own targets: what it carries is the depth the fragment left, and a depth mixed
 					// with the one behind it is the depth of nothing at all.
-					case COVERAGE -> builder.withColorTargetState(slot, new ColorTargetState(
+					case COVERAGE -> builder.withColorTargetState(slot, GraphicsApi.target(
 							Optional.empty(), one.format(), ColorTargetState.WRITE_ALL));
 					default -> builder.withColorTargetState(slot, state(slot, one.format()));
 				}
@@ -928,7 +928,7 @@ final class GeometryProgram {
 				? this.targets.blend(this.loaded.path(), rank)
 				: this.targets.blend(this.loaded.path());
 
-		return new ColorTargetState(BlendFunctions.of(asked, this.pass.blend()), format,
+		return GraphicsApi.target(BlendFunctions.of(asked, this.pass.blend()), format,
 				ColorTargetState.WRITE_ALL);
 	}
 

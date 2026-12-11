@@ -945,7 +945,7 @@ final class PackDepth {
 
 		// Loaded rather than cleared: the draw covers the image whole, so a clear would be one more
 		// write of the same texels.
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, into.view(), Optional.empty())) {
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, into.view(), Optional.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setVertexBuffer(0, quad.slice());
@@ -976,7 +976,7 @@ final class PackDepth {
 			return fill(encoder, device, quad, pure, this.distantScene);
 		}
 
-		try (RenderPass pass = encoder.createRenderPass(() -> DISTANT_LABEL,
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> DISTANT_LABEL,
 				this.distantScene.view(), Optional.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
 			RenderSystem.bindDefaultUniforms(pass);
@@ -1052,7 +1052,7 @@ final class PackDepth {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.samplers(BLENDED, CARRIED, PURE))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)
@@ -1067,7 +1067,7 @@ final class PackDepth {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.samplers(SAMPLER))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)

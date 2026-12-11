@@ -284,7 +284,7 @@ final class MotionVectors {
 					.putVec2(1.0F / width, 1.0F / height);
 		}
 
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, this.vectors.view(),
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, this.vectors.view(),
 				Optional.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
 			RenderSystem.bindDefaultUniforms(pass);
@@ -418,7 +418,7 @@ final class MotionVectors {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.blockAndSamplers(UNIFORM_BLOCK, SCENE))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)

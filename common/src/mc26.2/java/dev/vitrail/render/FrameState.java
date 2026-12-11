@@ -595,8 +595,8 @@ public final class FrameState implements WorldState {
 
 		// Clamped because some servers send values outside the range, and a pack that trusts them
 		// draws weather harder than weather.
-		this.rainStrength = Mth.clamp(level.getRainLevel(pt), 0.0F, 1.0F);
-		this.thunderStrength = Mth.clamp(level.getThunderLevel(pt), 0.0F, 1.0F);
+		this.rainStrength = Math.clamp(level.getRainLevel(pt), 0.0F, 1.0F);
+		this.thunderStrength = Math.clamp(level.getThunderLevel(pt), 0.0F, 1.0F);
 
 		this.dimensionOrdinal = dimensionOrdinal(level);
 
@@ -693,7 +693,7 @@ public final class FrameState implements WorldState {
 
 		this.nightVision = nightVision(player, cameraEntity, pt);
 		this.darknessLightFactor = darknessLightFactor(minecraft, player, pt);
-		this.playerMood = player == null ? 0.0F : Mth.clamp(player.getCurrentMood(), 0.0F, 1.0F);
+		this.playerMood = player == null ? 0.0F : Math.clamp(player.getCurrentMood(), 0.0F, 1.0F);
 
 		readFlags(player);
 		readStats(minecraft, player);
@@ -735,7 +735,7 @@ public final class FrameState implements WorldState {
 		}
 
 		return blindness.isInfiniteDuration() ? 1.0F
-				: Mth.clamp(blindness.getDuration() / 20.0F, 0.0F, 1.0F);
+				: Math.clamp(blindness.getDuration() / 20.0F, 0.0F, 1.0F);
 	}
 
 	/**
@@ -751,12 +751,12 @@ public final class FrameState implements WorldState {
 	private static float nightVision(LocalPlayer player, Entity cameraEntity, float pt) {
 		if (cameraEntity instanceof LivingEntity living
 				&& living.hasEffect(MobEffects.NIGHT_VISION)) {
-			return Mth.clamp(GameRenderer.nightVisionScale(living, pt), 0.0F, 1.0F);
+			return Math.clamp(GameRenderer.nightVisionScale(living, pt), 0.0F, 1.0F);
 		}
 
 		if (player != null && player.getWaterVision() > 0.0F
 				&& player.hasEffect(MobEffects.CONDUIT_POWER)) {
-			return Mth.clamp(player.getWaterVision(), 0.0F, 1.0F);
+			return Math.clamp(player.getWaterVision(), 0.0F, 1.0F);
 		}
 
 		return 0.0F;

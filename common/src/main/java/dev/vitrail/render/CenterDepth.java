@@ -221,7 +221,7 @@ final class CenterDepth {
 
 		// Loaded rather than cleared: the draw covers the one texel, so a clear would be one more
 		// write of the same texel.
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, this.texels[into].view(),
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, this.texels[into].view(),
 				Optional.empty())) {
 			GraphicsApi.setPipeline(pass, compiled);
 			RenderSystem.bindDefaultUniforms(pass);
@@ -357,7 +357,7 @@ final class CenterDepth {
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(GraphicsApi.blockAndSamplers(UNIFORM_BLOCK, SCENE, BEFORE))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), FORMAT,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), FORMAT,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)

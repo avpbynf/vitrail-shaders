@@ -18,7 +18,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import dev.vitrail.compat.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -194,7 +194,8 @@ public final class OptionList extends WidgetList<OptionList.BaseEntry> {
 			this.cells = List.copyOf(cells);
 		}
 
-		@Override
+		// The older games hand the mouse and the tick down with this call; the newest hands
+		// neither, and the two-argument shape below answers it.
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
 				boolean hovered, float a) {
 			this.lastWidth = Math.max(1, getContentWidth());
@@ -215,15 +216,29 @@ public final class OptionList extends WidgetList<OptionList.BaseEntry> {
 			}
 		}
 
+
+				/**
+				 * The shape the newest game asks for, which is the older one above with the arguments it no
+				 * longer hands: the mouse is read off the game's own handler the way its lists read it, and
+				 * the tick went with the mouse.
+				 */
+				public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+					int mouseX = (int) Minecraft.getInstance().mouseHandler
+							.getScaledXPos(Minecraft.getInstance().getWindow());
+					int mouseY = (int) Minecraft.getInstance().mouseHandler
+							.getScaledYPos(Minecraft.getInstance().getWindow());
+					extractContent(graphics, mouseX, mouseY, hovered, 0.0F);
+				}
+
 		/**
 		 * Which cell the mouse is over, worked out from where it sits across the row rather than from
 		 * each cell's own rectangle, which is Iris's arrangement: the row is what knows the widths, and
 		 * a click landing in the gap between two cells then goes to one of them rather than to nothing.
 		 */
 		private int under(int mouseX) {
-			float across = (float) Mth.clamp(mouseX - this.lastX, 0, this.lastWidth) / this.lastWidth;
+			float across = (float) Math.clamp(mouseX - this.lastX, 0, this.lastWidth) / this.lastWidth;
 
-			return Mth.clamp((int) Math.floor(this.cells.size() * across), 0, this.cells.size() - 1);
+			return Math.clamp((int) Math.floor(this.cells.size() * across), 0, this.cells.size() - 1);
 		}
 
 		@Override
@@ -315,7 +330,8 @@ public final class OptionList extends WidgetList<OptionList.BaseEntry> {
 					.add(this.reset, Math.max(MIN_BUTTON_WIDTH, font.width(RESET) + 8));
 		}
 
-		@Override
+		// The older games hand the mouse and the tick down with this call; the newest hands
+		// neither, and the two-argument shape below answers it.
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
 				boolean hovered, float a) {
 			int x = getX();
@@ -342,6 +358,20 @@ public final class OptionList extends WidgetList<OptionList.BaseEntry> {
 			tooltip(graphics, font, this.importButton, IMPORT_TOOLTIP);
 			tooltip(graphics, font, this.exportButton, EXPORT_TOOLTIP);
 		}
+
+
+				/**
+				 * The shape the newest game asks for, which is the older one above with the arguments it no
+				 * longer hands: the mouse is read off the game's own handler the way its lists read it, and
+				 * the tick went with the mouse.
+				 */
+				public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+					int mouseX = (int) Minecraft.getInstance().mouseHandler
+							.getScaledXPos(Minecraft.getInstance().getWindow());
+					int mouseY = (int) Minecraft.getInstance().mouseHandler
+							.getScaledYPos(Minecraft.getInstance().getWindow());
+					extractContent(graphics, mouseX, mouseY, hovered, 0.0F);
+				}
 
 		/** Anchored on the control's own bottom right corner, since these three sit at the edge. */
 		private void tooltip(GuiGraphicsExtractor graphics, Font font, WidgetRow.Element element,

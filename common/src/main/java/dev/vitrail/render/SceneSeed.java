@@ -336,7 +336,7 @@ final class SceneSeed {
 				// The format of the target as the pack declared it, not the one of the main
 				// target: setting a pipeline whose colour state disagrees with the attachment
 				// throws, and the message names both formats, which is the useful failure.
-				.withColorTargetState(new ColorTargetState(Optional.empty(), destination,
+				.withColorTargetState(GraphicsApi.target(Optional.empty(), destination,
 						ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)
@@ -365,7 +365,7 @@ final class SceneSeed {
 		// form writes slot nought every time, so three targets would leave one state and a pipeline
 		// the pass refuses to bind, by name and in the middle of the world.
 		for (int slot = 0; slot < extras.size(); slot++) {
-			builder.withColorTargetState(slot, new ColorTargetState(Optional.empty(),
+			builder.withColorTargetState(slot, GraphicsApi.target(Optional.empty(),
 					extras.get(slot).format(), ColorTargetState.WRITE_ALL));
 		}
 
@@ -492,7 +492,7 @@ final class SceneSeed {
 
 		// Loaded rather than cleared: the clears have already run, and the draw no longer covers the
 		// target whole in any case.
-		try (RenderPass pass = encoder.createRenderPass(() -> LABEL, into, Optional.empty())) {
+		try (RenderPass pass = GraphicsApi.openPass(encoder, () -> LABEL, into, Optional.empty())) {
 			GraphicsApi.setPipeline(pass, this.pipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setVertexBuffer(0, quad.slice());
