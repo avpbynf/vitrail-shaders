@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * the exception: they keep the hold, the way Iris leaves the default framebuffer bound. A buffer
  * or texture transfer ends it too, unless a family is still drawing into it.
  * <p>
- * The 26.3 half: the encoder is an interface there, and the class every call lands in is
+ * The 26.4 half: the encoder is an interface there, and the class every call lands in is
  * {@code FrontendCommandEncoder}, which carries the same methods; the clear with a region names a
  * mip level beside it. Every one of those ends the level's pass as well, {@link LevelPass} saying
  * why: on this game the level draws through one pass, and what the engine records between two of

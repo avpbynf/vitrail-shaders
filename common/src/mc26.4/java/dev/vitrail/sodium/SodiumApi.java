@@ -21,10 +21,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The calls into Sodium that its builds for Minecraft 26.2 and 26.3 spell differently, one method
- * each, so the code making them is shared and the difference lives in one file per game.
+ * The calls into Sodium that its builds for the three games spell differently, one method each,
+ * so the code making them is shared and the difference lives in one file per game.
  * <p>
- * <strong>This is the 26.3 half</strong>, against Sodium 0.9.2 for that game, which follows the
+ * <strong>This is the 26.4 half</strong>, against Sodium 0.9.4 for that game, which follows the
  * game in handing the render pass to its caller rather than opening it itself.
  */
 public final class SodiumApi {
@@ -46,10 +46,13 @@ public final class SodiumApi {
          * <p>
          * <strong>The pass is ours to open here.</strong> On 26.2 Sodium opened one per terrain pass of
          * the group and the chunk renderer mixin handed back, while that flag stood, the descriptor
-         * {@link TerrainDraw#descriptor} names for it, which is the shadow map. 26.3's
-         * {@code drawChunkLayer} takes the pass, so this opens that same descriptor itself, through
+         * {@link TerrainDraw#descriptor} names for it, which is the shadow map. {@code drawChunkLayer}
+         * takes the pass on the two games after it, so this opens that same descriptor itself, through
          * {@link GeometryHold} as the mixin did, and draws the group into it with no order independent
-         * stage, which is the classic path the game's own chunk sections take.
+         * stage, which is the classic path the game's own chunk sections take. The call hands it neither
+         * the atlas sampler nor a stage: 26.4's {@code drawChunkLayer} takes no sampler at all and
+         * stands a boolean where the stage stood, so the sampler this method is handed serves the two
+         * older halves and goes unused here.
          * <p>
          * <strong>One pass handed in for the whole group, and one per terrain pass where they
          * differ.</strong> The opaque group is the solid and the cutout passes, and the descriptor is
@@ -58,9 +61,9 @@ public final class SodiumApi {
          * two name the same attachments and opens another where a pack gave its shadow programs different
          * draw buffers: the pass per terrain pass of 26.2, answered the same way.
          * <p>
-         * <strong>The draw commands are picked first.</strong> Sodium 0.9.2 for 26.3 fills its batches in
-         * {@code prepareChunkRendering}, for every terrain pass at once, where the build for 26.2 filled
-         * them inside the draw. The level calls it for the camera and nothing calls it for the light, and
+         * <strong>The draw commands are picked first.</strong> Sodium fills its batches in
+         * {@code prepareChunkRendering} on this game, for every terrain pass at once, where the build
+         * for 26.2 filled them inside the draw. The level calls it for the camera and nothing calls it for the light, and
          * the light's walk draws out of batches of its own, which only a fill made under the flag reaches,
          * so this makes that fill, with the light's lists standing and the face culling the chunk
          * renderer mixin turns off for it. Made outside the pass, since a fill may grow the shared index
@@ -70,6 +73,11 @@ public final class SodiumApi {
          * <strong>No descriptor, no draw.</strong> 26.2 fell back on Sodium's own pass on the game's
          * target there, which the shadow stage guards against before it opens; drawn here, that would be
          * the world seen from the light painted over the picture, so this draws nothing and says so once.
+         * <p>
+         * <strong>26.4's {@code drawChunkLayer} is not 26.3's.</strong> The two arguments the call below
+         * fills with a null and a false are the two the older call did not: no atlas sampler, and a
+         * boolean standing where the order independent stage stood. Neither is this engine's to answer,
+         * so neither is handed one.
          */
         public static void drawShadowLayer(SodiumWorldRenderer renderer, ChunkSectionLayerGroup group,
                         ChunkRenderMatrices matrices, Vec3 camera, GpuSampler sampler) {
@@ -83,7 +91,7 @@ public final class SodiumApi {
                         if (!refusalSaid) {
                                 refusalSaid = true;
                                 Vitrail.logger().warn("Vitrail drew no {} terrain into the shadow map because the pack "
-                                                + "names no pass for it, and on Minecraft 26.3 the only other pass is the game's "
+                                                + "names no pass for it, and on Minecraft 26.4 the only other pass is the game's "
                                                 + "own picture", group);
                         }
 

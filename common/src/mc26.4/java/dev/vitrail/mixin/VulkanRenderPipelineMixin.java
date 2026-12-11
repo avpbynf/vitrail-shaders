@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * Writes the descriptor set layout of a pipeline the way the pack's shaders declare it.
  * <p>
- * The 26.3 half of what {@code VulkanBindGroupLayoutMixin} did on 26.2, where the layout was built
+ * The 26.4 half of what {@code VulkanBindGroupLayoutMixin} did on 26.2, where the layout was built
  * by a class of its own: 26.3 builds it inside {@code VulkanRenderPipeline.compile}, one binding per
  * uniform the pipeline declares, and knows three kinds. The engine declares a storage buffer as a
  * uniform buffer and a storage image as a sampled image, so here each binding whose name the engine

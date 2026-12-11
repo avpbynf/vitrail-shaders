@@ -14,7 +14,7 @@ import java.util.List;
  * {@code getVertexFormatBindings} no longer answers with while {@code RenderPipelineMixin} rewrites
  * that getter for the entity mesh this engine builds.
  * <p>
- * The 26.3 half: the field is a list here where 26.2 kept an array, and the question asked of it is
+ * The 26.4 half: the field is a list here where 26.2 kept an array, and the question asked of it is
  * the same, whose pipeline this is.
  */
 @Mixin(RenderPipeline.class)

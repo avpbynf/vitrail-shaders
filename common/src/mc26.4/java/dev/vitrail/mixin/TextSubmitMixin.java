@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * At construction and not at storage, which is what {@code ModelSubmitMixin} says: the submission is
  * built inside the submit call, while the dispatcher's mark is still up.
  * <p>
- * <strong>The 26.3 half.</strong> The submission is a pose, a display mode, a light and a content,
+ * <strong>The 26.4 half.</strong> The submission is a pose, a display mode, a light and a content,
  * where 26.2 carried the string, its place and its colours field by field; the content is the text
  * or the box of a text display, which 26.3 submits through {@code submitTextBackground} as a
  * submission of the same kind. A name plate is one as well on this game, built by the submit node

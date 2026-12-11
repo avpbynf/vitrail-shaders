@@ -28,7 +28,7 @@ import java.util.Map;
  * Gives the compiler's output its zeroes before anything reflects it, decides whether shaderc
  * writes debug information, and clocks what a module costs.
  * <p>
- * The 26.3 half. The compiler here is {@code GlslCompiler.compileToSpv}, which the pipeline builder
+ * The 26.4 half. The compiler here is {@code GlslCompiler.compileToSpv}, which the pipeline builder
  * calls once per stage and which hands back a {@code SPIRVModule} reflected on demand, where 26.2's
  * {@code createIntermediary} reflected on the spot. The same three things happen at the matching
  * places:

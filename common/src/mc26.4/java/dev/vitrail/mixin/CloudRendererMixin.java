@@ -47,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  * is allowed to overrule those, and it does so through the same accessor this renderer was handed
  * its answer from.
  * <p>
- * <strong>The 26.3 half.</strong> The renderer no longer opens a pass: the level hands it the one
+ * <strong>The 26.4 half.</strong> The renderer no longer opens a pass: the level hands it the one
  * pass it draws the whole main pass through, {@link LevelPass}, and the draw itself moved into a
  * private {@code render} that the order independent {@code renderOit} calls as well. So where
  * 26.2 replaced the pass the renderer opened, this replaces the pass it is handed, at the first

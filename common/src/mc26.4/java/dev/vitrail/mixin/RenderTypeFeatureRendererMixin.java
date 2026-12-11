@@ -50,7 +50,7 @@ import java.util.List;
  * would say why. Refusing to start is the better half of both bargains, and it is the only failure
  * of the three that names itself.
  * <p>
- * <strong>The 26.3 half.</strong> {@code executeGroup} takes the pass the group is drawn into and an
+ * <strong>The 26.4 half.</strong> {@code executeGroup} takes the pass the group is drawn into and an
  * order independent stage beside it, and {@code drawFromBuffer} takes that pass rather than opening
  * one of its own, the order independent draws going through {@code drawFromBufferOit} instead. So
  * the door wraps {@code drawFromBuffer} with its pass, and hands the pass on untouched to a draw it

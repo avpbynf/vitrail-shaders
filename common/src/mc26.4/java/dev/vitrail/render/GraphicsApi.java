@@ -46,21 +46,23 @@ import java.util.function.Supplier;
 import org.joml.Vector4fc;
 
 /**
- * The calls into the game's graphics API that Minecraft 26.2 and 26.3 spell differently, one method
- * each, so the code making them is shared and the difference lives in one file per game.
+ * The calls into the game's graphics API that Minecraft 26.2, 26.3 and 26.4 spell differently,
+ * one method each, so the code making them is shared and the difference lives in one file per game.
  * <p>
- * <strong>This is the 26.3 half.</strong> Most methods are a rename: a sampled image is bound with
+ * <strong>This is the 26.4 half.</strong> Most methods are a rename: a sampled image is bound with
  * {@code setUniform}, a sampler is a uniform of type {@code COMBINED_IMAGE_SAMPLER}, a pipeline
  * names its stages in one map. One is not, and it is the reason this class holds state at all.
  * <p>
- * <strong>26.3 has no pipeline cache on the device.</strong> On 26.2 {@code precompilePipeline}
- * compiled into a map the device owned and {@code setPipeline} took the pipeline and looked the
- * compiled one up there, so every call site in this engine could ask for a pipeline by its
- * description and let the device remember. 26.3 compiles through {@code compilePipeline}, which
- * hands back a future and keeps nothing, and {@code setPipeline} takes the compiled object. The
- * game keeps its own pipelines in a {@code PipelineCache} it replaces whole at every resource
- * reload. So the engine keeps its own here, {@link #COMPILED}, with the semantics the device map
- * had on 26.2, and the call sites keep asking by description:
+ * <strong>26.4 brought the compiled-pipeline lookup back, and keyed it by the subpass as
+ * well.</strong> On 26.2 {@code precompilePipeline} compiled into a map the device owned and
+ * {@code setPipeline} took the pipeline and looked the compiled one up there, so every call site
+ * in this engine could ask for a pipeline by its description and let the device remember. 26.3
+ * dropped that: {@code compilePipeline} hands back a future and keeps nothing, and the game kept
+ * its own pipelines in a {@code PipelineCache} it replaces whole at every resource reload. 26.4
+ * answers a lookup on {@code RenderSystem} again, for the description and the subpass together,
+ * while {@code compilePipeline} still hands back the future it did there; this engine's own
+ * pipelines are compiled through the same builder and kept here, {@link #COMPILED}, with the
+ * semantics the device map had on 26.2, so the call sites keep asking by description:
  * <ul>
  * <li>{@link #compile} is a computeIfAbsent, failures included, so a pipeline the pack broke is not
  * compiled again every frame;</li>

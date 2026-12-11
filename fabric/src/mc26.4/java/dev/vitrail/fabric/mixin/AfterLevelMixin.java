@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The end of the level on Fabric, right after the level renderer returns, which is the line
  * NeoForge posts its after-level event on.
  * <p>
- * The 26.3 half: {@code renderLevel} takes no argument there, and the level's render takes the
+ * The 26.4 half: {@code renderLevel} takes no argument there, and the level's render takes the
  * frame's state rather than the tracker and the model view matrix.
  */
 @Mixin(GameRenderer.class)

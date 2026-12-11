@@ -10,7 +10,7 @@ import java.nio.file.Path;
  * file browser, and whether the game's window covers the whole screen. Each is one call, and the two
  * games make that call under different names, which is the whole reason this class exists.
  * <p>
- * <b>This is the Minecraft 26.3 half.</b> A class of the same name with the same two methods sits
+ * <b>This is the Minecraft 26.4 half.</b> A class of the same name with the same two methods sits
  * under {@code src/mc26.2/} for 26.2, and a build compiles exactly one of them. Each half makes the
  * call its own game makes for the same job, so the screen behaves like the game's own screens beside
  * it under either game.

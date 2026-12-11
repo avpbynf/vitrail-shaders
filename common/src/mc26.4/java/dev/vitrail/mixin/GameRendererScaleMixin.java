@@ -36,7 +36,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Both anchors are single calls of {@code render} and the panorama capture goes through neither:
  * it renders the level directly, so its 4096-square frames never meet the swap.
  * <p>
- * The 26.3 half: the render takes no argument there, and whether the frame advances the game is
+ * The 26.4 half: the render takes no argument there, and whether the frame advances the game is
  * handed to the extraction that runs just before it.
  */
 @Mixin(GameRenderer.class)

@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * The game's transforms block, declared exactly as the game fills it.
  * <p>
- * All four members and not the two that are read, because std140 matches by OFFSET. The 26.3 half,
+ * All four members and not the two that are read, because std140 matches by OFFSET. The 26.4 half,
  * and the order is not 26.2's: {@code DynamicGpuData.Transform.write} at
  * {@code renderer/DynamicGpuData.java:150} puts the texture matrix second, at sixty four bytes
  * behind the model view, and the modulator and the offset after it, which is also the order of the

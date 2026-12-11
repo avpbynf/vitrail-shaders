@@ -35,7 +35,7 @@ import java.util.List;
  * That road is shut here for the reason {@code BlockEntityGeometry} gives for the models:
  * {@code RenderType}'s constructor is private and there is no marked subclass to wrap one in.
  * <p>
- * <strong>The 26.3 half.</strong> The loop no longer visits the prepared text itself. A submission
+ * <strong>The 26.4 half.</strong> The loop no longer visits the prepared text itself. A submission
  * carries a content, which is either text, turned into glyphs by a static {@code renderText} that
  * makes the one to three visits 26.2 made in the loop, or the box of a text display, handed to the
  * glyph visitor directly. So the mark goes up at the one call the loop makes for every submission

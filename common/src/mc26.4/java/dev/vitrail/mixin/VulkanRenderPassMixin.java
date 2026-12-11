@@ -35,7 +35,7 @@ import java.util.Set;
 /**
  * Pushes a draw's descriptors the way the pack's shaders declare them.
  * <p>
- * The 26.3 half of the 26.2 mixin of this name, over the same method, {@code pushDescriptors}, which
+ * The 26.4 half of the 26.2 mixin of this name, over the same method, {@code pushDescriptors}, which
  * writes one descriptor per uniform the pipeline declares out of what the draw bound by name. A
  * storage buffer or image the engine serves was bound as a placeholder of the declared kind; here
  * each takes the handle the engine serves under its name, and the storage type

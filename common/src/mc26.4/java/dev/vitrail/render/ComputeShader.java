@@ -24,7 +24,7 @@ import java.util.function.Function;
  * Compiles a compute SPIR-V module and numbers its bindings the way the engine lays them out: one
  * set, bindings counted from nought in the order this class lists them.
  * <p>
- * The 26.3 half. On 26.2 this went through the game's {@code IntermediaryShaderModule}, whose
+ * The 26.4 half. On 26.2 this went through the game's {@code IntermediaryShaderModule}, whose
  * reflection named uniform buffers and sampled images only, so the storage resources were read off
  * the module by hand and appended to it before the game renumbered the lot. 26.3's module reflects
  * every descriptor itself, storage buffers and storage images included, and each descriptor it lists

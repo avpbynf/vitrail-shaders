@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * The three stages the world's main pass is cut into, reached on Fabric where NeoForge reaches them
  * by event.
  * <p>
- * The 26.3 half. The phases moved out of the main pass's runnable into two methods of their own,
+ * The 26.4 half. The phases moved out of the main pass's runnable into two methods of their own,
  * {@code executeSolid} and {@code executeClassicTransparency}, which draw into the one pass the
  * runnable opened; NeoForge's patch posts its three events from those two methods, between the very
  * calls wrapped here. The wraps run the call and then the stage, because every one of these stages

@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
  * The refusal and the image each turn into a picture with nothing in the log when they are lost: two
  * curtains in the air, or the curtain drawn with the wrong image.
  * <p>
- * <strong>The 26.3 half.</strong> The renderer no longer opens a pass or picks between two
+ * <strong>The 26.4 half.</strong> The renderer no longer opens a pass or picks between two
  * pipelines. It builds its buffer in {@code prepare}, ahead of the level's pass, and draws in a
  * private {@code render} that both the classic {@code render}, handed the level's one pass
  * ({@link LevelPass}) and the game's {@code WEATHER} pipeline, and the order independent

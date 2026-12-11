@@ -42,7 +42,7 @@ import java.util.function.Supplier;
  * {@link GraphicsApi} is the same thing one level down, for the graphics API the renderer is built
  * on.
  * <p>
- * <strong>This is the 26.3 half.</strong> Each method answers the question its 26.2 twin answers,
+ * <strong>This is the 26.4 half.</strong> Each method answers the question its 26.2 twin answers,
  * in the terms this game renders in, and says where the two part company.
  * <p>
  * <strong>What changed underneath the drawing half of them is who opens the render pass.</strong>

@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * so the layout built from them carries a binding for the samplers the shader really reads and for
  * no others.
  * <p>
- * The 26.3 half, and the why is the 26.2 half's: a pack's shared include declares every sampler any
+ * The 26.4 half, and the why is the 26.2 half's: a pack's shared include declares every sampler any
  * of its programs might want, shaderc keeps the declarations nothing samples, and a layout carrying
  * all of them numbers a stage past Metal's sixteen sampler slots, which then needs an allocated set
  * and an argument buffer for a shader that reads far fewer. On 26.3 the list is the one

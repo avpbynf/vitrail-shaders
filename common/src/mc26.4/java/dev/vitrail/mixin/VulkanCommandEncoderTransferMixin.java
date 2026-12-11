@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * {@code copyTextureToBuffer} hands over to the nine-argument one, and counting both would count one
  * copy twice.
  * <p>
- * The 26.3 half: the same probe on the backend encoder of that game, whose region clear names a
+ * The 26.4 half: the same probe on the backend encoder of that game, whose region clear names a
  * mip level beside the region.
  */
 @Mixin(VulkanCommandEncoder.class)

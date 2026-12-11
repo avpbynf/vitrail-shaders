@@ -40,7 +40,7 @@ import java.util.stream.Stream;
  * Keeps what the game's compiler makes of each shader unit, on disk, so a second load of the same
  * pack does not pay for the compile again.
  * <p>
- * <strong>The 26.3 half, and what it stores is the SPIR-V alone.</strong> The 26.2 half stores the
+ * <strong>The 26.4 half, and what it stores is the SPIR-V alone.</strong> The 26.2 half stores the
  * module the compiler made together with the reflection SPIRV-Cross read off it, serialised through
  * the records of the game's {@code IntermediaryShaderModule}, because 26.2 reflected every module as
  * it was made. 26.3 removed those records: its module is the words and the stage, and reflects
@@ -161,11 +161,12 @@ public final class ModuleCache {
 
 	/**
 	 * Bumped by hand when the layout of a file changes rather than its content. This is the 26.3
-	 * layout, the words behind their length and nothing else, and its name is not the 26.2 one, so
-	 * the two games never read each other's blobs: the key carries the game's version as well, and
-	 * the folder the edition, so this is the third fence and not the first. What the zero pass emits
-	 * for a module can move without this layout moving, so the pass carries a version of its own
-	 * that {@link #keyOf} hashes beside this.
+	 * layout, the words behind their length and nothing else, and its name is not the 26.2 one,
+	 * so that build's blobs are apart by the name alone; 26.4 shares both the name and the layout
+	 * with 26.3, and the folder is what keeps the two apart, carrying the edition, the mod's
+	 * version with the game's. What the zero pass emits for a module can move without this
+	 * layout moving, so the pass carries a version of its own that {@link #keyOf} hashes beside
+	 * this.
 	 */
 	private static final String FORMAT = "vitrail-module-26.3-1";
 

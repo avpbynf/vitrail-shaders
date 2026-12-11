@@ -43,13 +43,13 @@ import java.util.Map;
  * company would be a mismatch nothing reports: an element the shader does not declare shifts the
  * location of every element after it in silence.
  * <p>
- * <strong>The 26.3 half</strong>, against Sodium 0.9.2 for that game and against 0.9.3-beta.2 and
- * later, which changed the method. {@code begin} and {@code compileProgram} take an order
- * independent stage beside the pass, null on the classic road, and from 0.9.3-beta.2
+ * <strong>The 26.4 half</strong>, against Sodium 0.9.4 for that game, which carries the shape
+ * 0.9.3-beta.2 set. {@code begin} and {@code compileProgram} take an order
+ * independent stage beside the pass, null on the classic road, and
  * {@code compileProgram} takes a compilation parameter beside those two, while {@code begin} lost
- * the fog parameters and the atlas sampler it used to be handed. A handler that captures no
- * argument of {@code compileProgram} applies to both of its signatures, so it reads the pass and
- * the stage from {@link SodiumApi}, which the head of the renderer's {@code render} writes: that
+ * the fog parameters and the atlas sampler it used to be handed on 0.9.2. A handler that captures
+ * no argument of {@code compileProgram} applies to either of its signatures, so it reads the pass
+ * and the stage from {@link SodiumApi}, which the head of the renderer's {@code render} writes: that
  * method hands the pass, the stage and the sampler to everything under it on both releases alike,
  * and {@code begin}, which calls this, is called from {@code render} alone. The pack's program is
  * handed back on the classic road alone, and the memo check reads the first lookup of the method,

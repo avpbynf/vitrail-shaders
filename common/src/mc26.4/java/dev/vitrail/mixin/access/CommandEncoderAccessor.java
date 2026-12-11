@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 /**
  * The backend behind the encoder the game hands out.
  * <p>
- * The 26.3 half: the encoder every caller holds is the {@code CommandEncoder} interface and the
+ * The 26.4 half: the encoder every caller holds is the {@code CommandEncoder} interface and the
  * object behind it is {@code FrontendCommandEncoder}, whose {@code backend()} answers the same
  * backend the 26.2 encoder kept.
  */

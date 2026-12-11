@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Ends a held geometry pass before the device allocates or uploads, which records work that cannot
  * sit inside a pass.
  * <p>
- * The 26.3 half. What the 26.2 mixin of this name also carried, the device's pipeline cache and the
+ * The 26.4 half. What the 26.2 mixin of this name also carried, the device's pipeline cache and the
  * entity pipelines set aside in it, has no device to live on in 26.3: the engine's pipelines are
  * {@code GraphicsApi}'s, the game's are in the pipeline caches {@code RenderSystemMixin} reaches,
  * and closing one is safe at any instant, so nothing is set aside here.

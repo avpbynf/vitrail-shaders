@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The head of the level's frame on Fabric, where NeoForge posts its frame graph setup event.
  * <p>
- * The 26.3 half. The level's render no longer takes the model view matrix: it reads the camera's
+ * The 26.4 half. The level's render no longer takes the model view matrix: it reads the camera's
  * rotation off the camera state, and that is the matrix NeoForge hands its event on this game, so
  * it is the one handed on here.
  */

@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
  * The descriptor the game's pass is writing while it pushes a draw's set, resolved once per entry:
  * its name, and the storage image or buffer this engine serves under that name, if any.
  * <p>
- * The 26.3 half. On 26.2 the entry was the game's {@code VulkanBindGroupLayout.Entry}; here it is
+ * The 26.4 half. On 26.2 the entry was the game's {@code VulkanBindGroupLayout.Entry}; here it is
  * the name of the uniform the pipeline declares, which is what every question asked of it reads.
  * Per thread for the reason the 26.2 half gives: a push runs to its end on the thread that began
  * it, and nothing else may see its entry.

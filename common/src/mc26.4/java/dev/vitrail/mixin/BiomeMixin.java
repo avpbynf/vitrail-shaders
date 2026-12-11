@@ -40,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * leave every biome answering nought, which is exactly the desert this exists to stop being
  * published.
  * <p>
- * The 26.3 half: a biome no longer carries its mob spawn settings, so its constructor lost that
+ * The 26.4 half: a biome no longer carries its mob spawn settings, so its constructor lost that
  * argument, and the handler with it.
  */
 @Mixin(Biome.class)

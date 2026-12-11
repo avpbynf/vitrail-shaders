@@ -44,7 +44,7 @@ import java.util.OptionalDouble;
  * game reads the same field to decide which layers go into the group and which target they go to, so
  * taking it from anywhere else would be a second answer to a question already asked.
  * <p>
- * <strong>The 26.3 half.</strong> The renderer no longer opens a pass: {@code executeGroup} takes
+ * <strong>The 26.4 half.</strong> The renderer no longer opens a pass: {@code executeGroup} takes
  * the pass it draws into, the level's own one ({@link LevelPass}) on the classic path, and an order
  * independent stage beside it, which is null on that path. So the whole group is wrapped, and the
  * pass it is handed is replaced there, where 26.2 replaced the pass it opened: what 26.2 did in two

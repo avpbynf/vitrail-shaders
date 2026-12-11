@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * when the level is skipped. The HUD stays up so the action-bar line can say the pack is
  * still compiling.
  * <p>
- * The 26.3 half: the level is rendered by {@code renderLevel()} there, which reads the frame's time
+ * The 26.4 half: the level is rendered by {@code renderLevel()} there, which reads the frame's time
  * off the game rather than taking it as an argument.
  */
 @Mixin(GameRenderer.class)

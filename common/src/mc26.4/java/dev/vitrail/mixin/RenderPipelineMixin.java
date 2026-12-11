@@ -38,7 +38,7 @@ import java.util.List;
  * <strong>Nothing of this engine's own is touched</strong>, {@code EntityMesh.binding} asking by
  * identity: a pipeline built here already binds the extended format, which is not the game's field.
  * <p>
- * The 26.3 half: a pipeline keeps its bindings as a list there, and hands them out as one, where
+ * The 26.4 half: a pipeline keeps its bindings as a list there, and hands them out as one, where
  * 26.2 kept and handed out an array.
  */
 @Mixin(RenderPipeline.class)

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Keeps the world's depth before the game throws it away for the gizmos it draws over everything.
  * <p>
- * The 26.3 half. The gizmos a player sees through the terrain, a chunk border or a pathfinding
+ * The 26.4 half. The gizmos a player sees through the terrain, a chunk border or a pathfinding
  * node, are drawn by {@code executeAlwaysOnTop}, at the tail of the main pass's runnable once the
  * world, its outlines and its see-through features are done and no pass is open. Where the frame
  * does not need a depth consistent across the frame, that method opens its pass on the main target

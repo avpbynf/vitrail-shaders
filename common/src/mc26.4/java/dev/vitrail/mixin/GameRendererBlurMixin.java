@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * never raised back up, and only while this screen is the one open: every other frame in the game
  * passes through untouched.
  * <p>
- * The 26.3 half: the settings uniform takes the frame's partial tick there rather than the
+ * The 26.4 half: the settings uniform takes the frame's partial tick there rather than the
  * tracker it came from, and the blur radius is still its sixth argument.
  */
 @Mixin(GameRenderer.class)

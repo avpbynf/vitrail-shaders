@@ -12,7 +12,7 @@ import java.util.concurrent.CompletionException;
  * What the pack-load worker compiles a pipeline with off the render thread, so the first draw finds
  * the half second of shaderc already paid. One per worker task, closed when the task ends.
  * <p>
- * The 26.3 half, and the road the game itself now takes: {@code compilePipeline} is built to run
+ * The 26.4 half, and the road the game itself now takes: {@code compilePipeline} is built to run
  * on any executor, pooling shaderc compilers under a lock and creating the device objects the
  * way Vulkan lets any thread create them. So the worker compiles through the device like the
  * render thread would, on its own thread, and {@link Ahead#adopt} files the result where

@@ -20,7 +20,7 @@ import java.util.Map;
 /**
  * The geometry stage a pack ships between the two the engine builds every draw from.
  * <p>
- * <strong>The 26.3 half binds no geometry stage, on any device.</strong> On 26.2 the stage travelled
+ * <strong>The 26.4 half binds no geometry stage, on any device.</strong> On 26.2 the stage travelled
  * the game's compiler road beside the other two, through hooks on {@code GlslCompiler} and the
  * layout it built. 26.3 rewrote that road around a pipeline builder that names exactly a vertex
  * and a fragment stage, links them by location and writes a descriptor layout visible to those
@@ -57,7 +57,7 @@ public final class GeometryStage {
 		}
 
 		Vitrail.logger().error("{} ships a geometry stage, which this engine does not bind on "
-				+ "Minecraft 26.3 yet, so the program is set aside rather than drawn without it", path);
+				+ "Minecraft 26.4 yet, so the program is set aside rather than drawn without it", path);
 
 		return false;
 	}
@@ -78,7 +78,7 @@ public final class GeometryStage {
 		GeometryFold.Result fold = fold(pipeline, path, unit.text(), fragment);
 		if (!fold.folded()) {
 			Vitrail.logger().error("{} ships a geometry stage, which this engine does not bind on "
-					+ "Minecraft 26.3 yet{}, and the stage {}, so the program is set aside rather "
+					+ "Minecraft 26.4 yet{}, and the stage {}, so the program is set aside rather "
 					+ "than drawn without it", path,
 					served ? "" : " nor could this device run", fold.refusal());
 

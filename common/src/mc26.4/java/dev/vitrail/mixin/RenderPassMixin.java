@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * into the same pass from a handler of its own is answered as well; {@link ParticleDraw} scopes
  * both to the one pass the group opened.
  * <p>
- * The 26.3 half. The pass every caller holds is the {@code RenderPass} interface and the object
+ * The 26.4 half. The pass every caller holds is the {@code RenderPass} interface and the object
  * behind it is {@code FrontendRenderPass}. Its {@code setPipeline} takes the compiled pipeline rather
  * than the description 26.2 took, so the description the particle swap decides on is asked of
  * {@code GraphicsApi}, and the pipeline the swap chooses is handed back compiled; a sampled image is

@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * The platform's own "which file" window, for importing and exporting a pack's settings. This is
  * Iris's {@code FileDialogUtil}, asked through SDL.
  * <p>
- * <b>This is the Minecraft 26.3 half.</b> The 26.2 half, and Iris, ask LWJGL's tinyfd, which 26.3 no
+ * <b>This is the Minecraft 26.4 half.</b> The 26.2 half, and Iris, ask LWJGL's tinyfd, which 26.3 no
  * longer ships. The game itself picks no file anywhere in 26.3, but it did move the one thing it
  * asked tinyfd for, its message box, onto SDL ({@code MessageBox} through {@code SDLMessageBox}), and
  * this half follows it onto SDL's file dialog, {@code SDL_ShowFileDialogWithProperties}. A class of

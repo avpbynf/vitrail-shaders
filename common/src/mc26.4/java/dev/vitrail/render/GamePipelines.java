@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * only one of the two, one method each, so that the tables keyed on them are shared and the
  * difference lives in one file per game.
  * <p>
- * <strong>This is the 26.3 half.</strong> One constant was renamed and three were dropped, and each
+ * <strong>This is the 26.4 half.</strong> One constant was renamed and three were dropped, and each
  * method says which:
  * <ul>
  * <li>{@code ARMOR_TRANSLUCENT} is {@code WOLF_ARMOR_CRACKS}, the same pipeline under a name for its

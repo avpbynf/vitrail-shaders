@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
  * The depth view is passed through untouched. The terrain has to depth test against the sky the game
  * has already drawn, and the entities, the particles and the hand have to test against the terrain.
  * <p>
- * <strong>The 26.3 half</strong>, against Sodium 0.9.2 for that game, which follows the game in
+ * <strong>The 26.4 half</strong>, against Sodium 0.9.4 for that game, which follows the game in
  * handing the render pass to the renderer rather than letting it open one. Three things moved.
  * <ul>
  * <li>{@code render} takes the pass, the level's own one ({@link LevelPass}) on the camera's road
