@@ -126,7 +126,9 @@ wrapper alone doing so, and dies on the first frame of a world with a
 is the one to install, by hand and with no other Distant Horizons jar beside it.
 It reports itself as `3.2.1-b-dev`, the same string an upstream development build
 carries, so bug reports made with it belong on this tracker and not with the
-Distant Horizons team. While a pack is up, Vitrail hands its far terrain to the
+Distant Horizons team. Every build from 3.2 up to 3.4 is read: 3.4.0 moved where it
+keeps its terrain renderer, into a render definition of its published API, and the
+takeover follows it there. While a pack is up, Vitrail hands its far terrain to the
 pack's own programs, and serves its depth beside the world's, which is the
 arrangement packs are written against. With shaders off, that mod draws its far
 terrain itself and this engine is not involved.

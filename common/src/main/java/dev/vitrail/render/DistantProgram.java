@@ -73,26 +73,26 @@ final class DistantProgram extends FamilyProgram {
 	private static final String NAMESPACE = Vitrail.MOD_ID;
 
 	/**
-	 * The depth window an LOD is drawn under: greater passes, and the pass writes what it passed
-	 * with.
-	 * <p>
-	 * Greater and not less, because the image this writes is reversed Z over zero to one like every
-	 * other depth in this engine, DH clearing its own to nought and taking that value from
-	 * {@code core/render/EDhRenderDepth.java:18}. It is the state DH's own pipeline is built with,
-	 * {@code common/render/blaze/BlazeDhTerrainRenderer.java:104-111}, which branches on the
-	 * backend's convention and lands here on this one.
-	 */
+	 * * The depth window an LOD is drawn under: greater passes, and the pass writes what it passed
+	 * * with.
+	 * * <p>
+	 * * Greater and not less, because the image this writes is reversed Z over zero to one like every
+	 * * other depth in this engine, DH clearing its own to nought and taking that value from
+	 * * {@code core/render/EDhRenderDepth.java:18}. It is the state DH's own pipeline is built with,
+	 * * {@code common/render/blaze/BlazeDhTerrainRenderer.java:104-111}, which branches on the
+	 * * backend's convention and lands here on this one.
+	 * */
 	private static final DepthStencilState DEPTH =
 			new DepthStencilState(CompareOp.GREATER_THAN, true);
 
 	/**
-	 * And the window the same geometry is drawn under from the light, which is the other way round.
-	 * <p>
-	 * The map stores the forward window, cleared to one, so its test runs the other way from the
-	 * scene's. It is {@code TerrainProgram.depthState}'s rule word for word, and getting the pair out
-	 * of step does not fail: it fills the map with the geometry FURTHEST from the light, which is a
-	 * shadow map of the far side of the world and reads as shadows in all the wrong places.
-	 */
+	 * * And the window the same geometry is drawn under from the light, which is the other way round.
+	 * * <p>
+	 * * The map stores the forward window, cleared to one, so its test runs the other way from the
+	 * * scene's. It is {@code TerrainProgram.depthState}'s rule word for word, and getting the pair out
+	 * * of step does not fail: it fills the map with the geometry FURTHEST from the light, which is a
+	 * * shadow map of the far side of the world and reads as shadows in all the wrong places.
+	 * */
 	private static final DepthStencilState SHADOW_DEPTH =
 			new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true);
 
@@ -101,13 +101,13 @@ final class DistantProgram extends FamilyProgram {
 	}
 
 	/**
-	 * Prepares one already read program to draw one half of the far terrain.
-	 *
-	 * @param carried the elements of DH's mesh the pack's far terrain programs read, which is what
-	 *                the format is built from and what every one of those programs declares
-	 * @param writes  where this half's outputs belong, in draw buffer order and each on the half of
-	 *                the schedule its side of the deferred stage gives it
-	 */
+	 * * Prepares one already read program to draw one half of the far terrain.
+	 * *
+	 * * @param carried the elements of DH's mesh the pack's far terrain programs read, which is what
+	 * *                the format is built from and what every one of those programs declares
+	 * * @param writes  where this half's outputs belong, in draw buffer order and each on the half of
+	 * *                the schedule its side of the deferred stage gives it
+	 * */
 	static DistantProgram of(PackProgram.Loaded loaded, DistantDraw.Element element,
 			List<String> carried, PackValues values, int load, List<ChainPlan.Attachment> writes,
 			TargetPlan chainTargets, ColorTargets targets, boolean chainRuns) {
@@ -119,7 +119,12 @@ final class DistantProgram extends FamilyProgram {
 				? chainTargets.schedule().stepAfterDeferred(servedBy)
 				: chainTargets.schedule().step(servedBy));
 
-		VertexFormat format = DistantMesh.format(carried);
+		// The stride DH's render definition declared its vertices in, rather than any width of
+		// this engine's own: the offsets of the five elements a program may read are the same at
+		// both widths DH has written, but the width the format binds has to be the width the
+		// buffers really hold, and the one place that is written down before a buffer is measured
+		// is the definition that mod bound at startup (dh/DhLods#stride reads it out of there).
+		VertexFormat format = DistantMesh.format(carried, DhLods.stride());
 
 		return new DistantProgram(new GeometryProgram(new GeometryProgram.Pass(FAMILY,
 				element.element(), NAMESPACE, DistantVertex.ANSWERED, element.shadow(),
@@ -173,15 +178,15 @@ final class DistantProgram extends FamilyProgram {
 	}
 
 	/**
-	 * The pipeline the far terrain is drawn with, compiled before the pass is opened.
-	 *
-	 * @param projection the volume DH rasterises in, which both spellings of the projection a
-	 *                   {@code dh_} program may read have to answer, or null for the frame's own.
-	 *                   Null is what the light's halves hand in: they are not drawn in DH's volume,
-	 *                   and what places them is the shadow pair the six fixed function names answer
-	 *                   with
-	 * @see GeometryProgram#prepare
-	 */
+	 * * The pipeline the far terrain is drawn with, compiled before the pass is opened.
+	 * *
+	 * * @param projection the volume DH rasterises in, which both spellings of the projection a
+	 * *                   {@code dh_} program may read have to answer, or null for the frame's own.
+	 * *                   Null is what the light's halves hand in: they are not drawn in DH's volume,
+	 * *                   and what places them is the shadow pair the six fixed function names answer
+	 * *                   with
+	 * * @see GeometryProgram#prepare
+	 * */
 	RenderPipeline prepare(GpuDevice device, Matrix4fc projection) {
 		// No model view and no colour of its own: an LOD stands in the world like a chunk, so the
 		// frame's camera places it, and nothing modulates what DH built.
@@ -189,10 +194,10 @@ final class DistantProgram extends FamilyProgram {
 	}
 
 	/**
-	 * Whether the pass to open is the plain one, with none of the pack's own targets named.
-	 *
-	 * @see GeometryProgram#plain
-	 */
+	 * * Whether the pass to open is the plain one, with none of the pack's own targets named.
+	 * *
+	 * * @see GeometryProgram#plain
+	 * */
 	boolean plain() {
 		return this.body.plain();
 	}
