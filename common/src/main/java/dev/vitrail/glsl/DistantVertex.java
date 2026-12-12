@@ -10,12 +10,15 @@ import java.util.Set;
  * What Distant Horizons' own LOD mesh carries, and how the names a {@code dh_} program reads are
  * made out of it.
  * <p>
- * Sixteen bytes a vertex, in six elements: the position as three unsigned shorts of block
- * coordinates inside the section, a word of meta carrying the light and a sub-block nudge, the
- * colour as four normalised bytes, a material byte, a face byte, and a texture tile nobody here
- * reads. The layout is DH's own,
- * {@code common/render/blaze/BlazeDhTerrainRenderer.java:124-131}, and the stride is checked at
- * runtime against what DH's buffers really hold rather than trusted.
+ * Sixteen bytes a vertex up to Distant Horizons 3.3.x and twenty-four from 3.4.0, in six elements
+ * up to 3.3.x and ten from 3.4.0: the position as three unsigned shorts of block coordinates
+ * inside the section, a word of meta carrying the light and a sub-block nudge, the colour as four
+ * normalised bytes, a material byte, a face byte, and a texture tile nobody here reads. The eight
+ * bytes 3.4.0 appends - a sub-block position, a word of flags, two texture coordinates and a
+ * normal wider than a face index, for that mod's sloped water - sit past the last element any
+ * program of a pack reads and are carried as nothing here. The layout is DH's own,
+ * {@code core/dataObjects/render/bufferBuilding/LodQuadBuilder.java:460-523}, and the stride is
+ * checked at runtime against what DH's buffers really hold rather than trusted.
  * <p>
  * <strong>The position is a section's and not the world's, which is why this head reads a uniform
  * block.</strong> Three unsigned shorts cannot hold a world coordinate, so DH keeps the section's
@@ -93,10 +96,10 @@ public final class DistantVertex {
 	public static final String NORMAL = "irisNormal";
 
 	/**
-	 * The elements DH's mesh carries, in its own order. The sixth, the texture tile, is deliberately
-	 * absent: nothing here reads it, and being last it is the one element that can be left off
-	 * without moving another.
-	 */
+	 * * The elements DH's mesh carries, in its own order. The sixth, the texture tile, is deliberately
+	 * * absent: nothing here reads it, and being last it is the one element that can be left off
+	 * * without moving another.
+	 * */
 	public static final List<String> ATTRIBUTES = List.of(POSITION, META, COLOUR, MATERIAL, NORMAL);
 
 	/** The two nothing may leave off: without them there is no vertex at all. */
@@ -109,26 +112,26 @@ public final class DistantVertex {
 	private static final String OWN_NORMAL = "of_Normal";
 
 	/**
-	 * How far a nudged corner moves, in blocks. DH's own renderer writes this number into its shared
-	 * block as a literal, {@code common/render/blaze/BlazeDhTerrainRenderer.java:208}, so there is
-	 * nothing to read it out of: a constant here is that literal and not a taste. What it is for is
-	 * that two LOD faces meeting at a corner are pulled apart by a hundredth of a block, so the
-	 * seam between them does not flicker.
-	 */
+	 * * How far a nudged corner moves, in blocks. DH's own renderer writes this number into its shared
+	 * * block as a literal, {@code common/render/blaze/BlazeDhTerrainRenderer.java:208}, so there is
+	 * * nothing to read it out of: a constant here is that literal and not a taste. What it is for is
+	 * * that two LOD faces meeting at a corner are pulled apart by a hundredth of a block, so the
+	 * * seam between them does not flicker.
+	 * */
 	private static final String MICRO = "0.01";
 
 	private DistantVertex() {
 	}
 
 	/**
-	 * Which elements one vertex stage really reads, out of the three that may be left off.
-	 * <p>
-	 * Asked of the translation between preparing a stage and writing it, exactly as the chunk mesh
-	 * asks it, and the union over the pack's {@code dh_} programs is what the format is built from.
-	 *
-	 * @param used        every name the rewritten body mentions
-	 * @param synthesized the vertex inputs the pack declared for itself, by name and type
-	 */
+	 * * Which elements one vertex stage really reads, out of the three that may be left off.
+	 * * <p>
+	 * * Asked of the translation between preparing a stage and writing it, exactly as the chunk mesh
+	 * * asks it, and the union over the pack's {@code dh_} programs is what the format is built from.
+	 * *
+	 * * @param used        every name the rewritten body mentions
+	 * * @param synthesized the vertex inputs the pack declared for itself, by name and type
+	 * */
 	public static Set<String> reads(Set<String> used, Map<String, String> synthesized) {
 		Set<String> reads = new LinkedHashSet<>(ALWAYS);
 		if (used.contains("of_Color")) {
@@ -154,16 +157,16 @@ public final class DistantVertex {
 	}
 
 	/**
-	 * The head of a {@code dh_} vertex stage: the elements the mesh carries, the section's own
-	 * corner, the names made out of the two, and constants for everything an LOD has not got.
-	 *
-	 * @param carried     the elements really declared, in the format's own order and the same list
-	 *                    the format was built from
-	 * @param used        every name the rewritten body mentions, so that nothing is declared for a
-	 *                    pack that never asks
-	 * @param synthesized the vertex inputs the pack declared for itself and that were taken out of
-	 *                    the body, by name and with the type the pack gave them
-	 */
+	 * * The head of a {@code dh_} vertex stage: the elements the mesh carries, the section's own
+	 * * corner, the names made out of the two, and constants for everything an LOD has not got.
+	 * *
+	 * * @param carried     the elements really declared, in the format's own order and the same list
+	 * *                    the format was built from
+	 * * @param used        every name the rewritten body mentions, so that nothing is declared for a
+	 * *                    pack that never asks
+	 * * @param synthesized the vertex inputs the pack declared for itself and that were taken out of
+	 * *                    the body, by name and with the type the pack gave them
+	 * */
 	public static List<String> prologue(List<String> carried, Set<String> used,
 			Map<String, String> synthesized) {
 		List<String> lines = new ArrayList<>();
@@ -239,11 +242,11 @@ public final class DistantVertex {
 	}
 
 	/**
-	 * The material byte in the shape the pack declared the name under. Iris declares it an
-	 * {@code int} and assigns {@code int(irisExtra.x)} ({@code DHTerrainTransformer.java:134}); a
-	 * pack that spelled it as something else gets that spelling, the way every other name a mesh
-	 * answers does.
-	 */
+	 * * The material byte in the shape the pack declared the name under. Iris declares it an
+	 * * {@code int} and assigns {@code int(irisExtra.x)} ({@code DHTerrainTransformer.java:134}); a
+	 * * pack that spelled it as something else gets that spelling, the way every other name a mesh
+	 * * answers does.
+	 * */
 	private static String material(String type) {
 		return switch (type) {
 			case "int" -> "int(" + MATERIAL + ")";
