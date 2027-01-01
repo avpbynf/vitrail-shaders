@@ -26,7 +26,9 @@ import net.minecraft.world.entity.EntityType;
  * the camera is looking out of, {@code minecraft:zombie_villager_converting} for one that is turning
  * back, and {@code minecraft:entity_flame} for the fire a burning mob is wrapped in. Iris answers
  * all three as well ({@code mixin/entity_render_context/MixinEntityRenderDispatcher.java:44-47,64-77}
- * and {@code mixin/entity_render_context/MixinFlameFeatureRenderer.java:20}).
+ * and {@code mixin/entity_render_context/MixinFlameFeatureRenderer.java:20}). On the item side,
+ * {@code minecraft:trim_<material>} plays the same role for an armour trim layer, which Iris answers
+ * from {@code mixin/entity_render_context/MixinEquipmentLayerRenderer.java}.
  * <p>
  * The tables are read on the render thread and written on whichever thread loads a pack, so what
  * they share is one immutable table swapped whole. The cache is not immutable and does not need to
@@ -69,6 +71,13 @@ public final class PackNameIds {
 	 */
 	private static volatile Object2IntMap<Identifier> byName = emptyCache();
 
+	/**
+	 * The same for an armour trim material, keyed by the suffix or palette path handed in by
+	 * {@code EquipmentLayerRendererMixin} so a repeated submission never slices or concatenates
+	 * strings again.
+	 */
+	private static volatile Object2IntMap<String> byTrim = emptyCache();
+
 	private PackNameIds() {
 	}
 
@@ -78,6 +87,7 @@ public final class PackNameIds {
 		items = itemIds;
 		byType = emptyCache();
 		byName = emptyCache();
+		byTrim = emptyCache();
 	}
 
 	/** Whether the pack named the camera's own player, which is what makes that case worth asking. */
@@ -148,6 +158,30 @@ public final class PackNameIds {
 	}
 
 	/**
+	 * The pack's number for an armour trim's material, looked up under
+	 * {@code minecraft:trim_<material>} in {@code item.properties}, and worked out once each.
+	 * <p>
+	 * Accepts either a bare material suffix (26.2's {@code MaterialAssetGroup.AssetInfo.suffix}) or
+	 * a palette path (26.3's {@code TrimMaterial.paletteId().getPath()}, e.g. {@code trim/gold}),
+	 * taking the segment after the last slash either way.
+	 */
+	public static int trim(String materialOrPalettePath) {
+		Object2IntMap<String> cache = byTrim;
+		int known = cache.getInt(materialOrPalettePath);
+		if (known != UNASKED) {
+			return known;
+		}
+
+		int slash = materialOrPalettePath.lastIndexOf('/');
+		String material = slash < 0 ? materialOrPalettePath
+				: materialOrPalettePath.substring(slash + 1);
+		int id = id(items, "minecraft:trim_" + material);
+		cache.put(materialOrPalettePath, id);
+
+		return id;
+	}
+
+	/**
 	 * One lookup in one of the two tables, and <strong>a file the pack does not ship answers nought
 	 * where a file it does ship answers {@link NameIds#NONE} for a name it leaves out.</strong>
 	 * <p>
@@ -165,7 +199,11 @@ public final class PackNameIds {
 	 * for it to be named in.
 	 */
 	private static int id(NameIds table, Identifier name) {
-		return table.present() ? table.id(name.toString()) : 0;
+		return id(table, name.toString());
+	}
+
+	private static int id(NameIds table, String name) {
+		return table.present() ? table.id(name) : 0;
 	}
 
 	/**

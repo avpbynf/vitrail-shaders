@@ -15,6 +15,12 @@ what the next one holds.
 
 ### Fixed
 
+- **Worn armour trims now pass their trim material to shader packs as `currentRenderedItemId`.**
+  Packs such as Complementary Reimagined (`GLOWING_ARMOR_TRIM`) map `trim_<material>` in
+  `item.properties` to distinguish trim layers from the armour underneath, which never matched
+  under Vitrail because the item identifier stayed at zero for equipment layers. Trim submissions
+  now carry the pack's number for `minecraft:trim_<material>` and restore the previous identifier
+  immediately afterwards, as under Iris.
 - **Complementary no longer logs two shader errors when Distant Horizons' rendering is switched
   off.** With that mod installed and its rendering off, loading the pack could log
   `'dhProjection' : undeclared identifier` for its two far terrain programs, which nothing
